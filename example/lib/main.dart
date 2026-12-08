@@ -55,9 +55,9 @@ class _PrettyQrHomePageState extends State<PrettyQrHomePage> {
   void initState() {
     super.initState();
 
-    qrCode = QrCode.fromData(
-      data: 'https://pub.dev/packages/pretty_qr_code',
-      errorCorrectLevel: QrErrorCorrectLevel.H,
+    qrCode = QrCode(
+      payload: QrPayload.fromString('https://pub.dev/packages/pretty_qr_code'),
+      errorCorrectLevel: QrErrorCorrectLevel.high,
     );
 
     qrImage = QrImage(qrCode);
@@ -529,7 +529,7 @@ class _PrettyQrSettingsState extends State<_PrettyQrSettings> {
 
   @protected
   void changeShape(
-    final Type type,
+    Type type,
   ) {
     var shape = widget.decoration.shape;
     switch (type) {
@@ -648,7 +648,7 @@ class _PrettyQrSettingsState extends State<_PrettyQrSettings> {
 
   @protected
   void changeImagePosition(
-    final PrettyQrDecorationImagePosition value,
+    PrettyQrDecorationImagePosition value,
   ) {
     final image = widget.decoration.image?.copyWith(position: value);
     widget.onChanged?.call(widget.decoration.copyWith(image: image));

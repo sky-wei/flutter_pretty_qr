@@ -46,12 +46,10 @@ class PrettyQrRenderView extends RenderBox {
 
   /// Creates a QR view.
   PrettyQrRenderView({
-    required QrImage qrImage,
-    required PrettyQrDecoration decoration,
-    final ImageConfiguration configuration = ImageConfiguration.empty,
-  })  : _qrImage = qrImage,
-        _decoration = decoration,
-        _configuration = configuration;
+    required this._qrImage,
+    required this._decoration,
+    this._configuration = ImageConfiguration.empty,
+  });
 
   /// {@macro pretty_qr_code.rendering.PrettyQrRenderView.qrImage}
   QrImage get qrImage {

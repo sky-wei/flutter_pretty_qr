@@ -92,7 +92,7 @@ class PrettyQrModule extends Point<int> {
   )
   // ignore: avoid-incomplete-copy-with, intentionally omitted.
   PrettyQrModule copyWith({
-    final bool? isDark,
+    bool? isDark,
   }) {
     return PrettyQrModule(x, y, type: type, isDark: isDark ?? this.isDark);
   }

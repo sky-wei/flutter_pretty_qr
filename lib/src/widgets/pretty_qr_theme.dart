@@ -47,7 +47,7 @@ class PrettyQrTheme extends ThemeExtension<PrettyQrTheme> with Diagnosticable {
   /// final theme = PrettyQrTheme.of(context);
   /// ```
   factory PrettyQrTheme.of(
-    final BuildContext context,
+    BuildContext context,
   ) {
     final themeExtension = Theme.of(context).extensions[PrettyQrTheme];
     // ignore: avoid-type-casts, see issue: https://github.com/flutter/flutter/issues/103313.
@@ -58,7 +58,7 @@ class PrettyQrTheme extends ThemeExtension<PrettyQrTheme> with Diagnosticable {
   /// non-null parameter values.
   @override
   PrettyQrTheme copyWith({
-    final PrettyQrDecoration? decoration,
+    PrettyQrDecoration? decoration,
   }) {
     return PrettyQrTheme(
       decoration: decoration ?? this.decoration,
@@ -68,8 +68,8 @@ class PrettyQrTheme extends ThemeExtension<PrettyQrTheme> with Diagnosticable {
   /// Linearly interpolate with another [PrettyQrTheme] object.
   @override
   ThemeExtension<PrettyQrTheme> lerp(
-    final ThemeExtension<PrettyQrTheme>? other,
-    final double t,
+    ThemeExtension<PrettyQrTheme>? other,
+    double t,
   ) {
     if (other == null) return this;
     if (identical(other, this)) return this;

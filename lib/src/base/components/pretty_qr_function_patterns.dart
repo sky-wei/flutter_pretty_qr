@@ -17,8 +17,8 @@ class PrettyQrPositionDetectionPattern extends Rectangle<int>
   /// Creates a `Position Detection Pattern`.
   @literal
   const PrettyQrPositionDetectionPattern(
-    final int left,
-    final int top,
+    int left,
+    int top,
   ) : super(left, top, dimension - 1, dimension - 1);
 }
 
@@ -112,8 +112,8 @@ class PrettyQrAlignmentPattern extends Rectangle<int>
   /// Creates an `Alignment Patter`.
   @literal
   const PrettyQrAlignmentPattern(
-    final int left,
-    final int top,
+    int left,
+    int top,
   ) : super(left, top, dimension - 1, dimension - 1);
 
   /// The center point of this pattern.
@@ -172,7 +172,7 @@ class PrettyQrTimingPattern extends Rectangle<int>
 
   /// Creates a vertical timing pattern.
   factory PrettyQrTimingPattern.verticalOf(
-    final PrettyQrVersion version,
+    PrettyQrVersion version,
   ) {
     return PrettyQrTimingPattern._(
       offset,
@@ -184,7 +184,7 @@ class PrettyQrTimingPattern extends Rectangle<int>
 
   /// Creates a horizontal timing pattern.
   factory PrettyQrTimingPattern.horizontalOf(
-    final PrettyQrVersion version,
+    PrettyQrVersion version,
   ) {
     return PrettyQrTimingPattern._(
       sidesMargin,

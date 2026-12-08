@@ -44,7 +44,7 @@ class PrettyQrMatrix extends Iterable<PrettyQrModule> {
 
   /// Creates a qr matrix from [QrImage].
   factory PrettyQrMatrix.fromQrImage(
-    final QrImage qrImage,
+    QrImage qrImage,
   ) {
     final version = PrettyQrVersion.of(
       qrImage.typeNumber,
@@ -173,7 +173,7 @@ class PrettyQrMatrix extends Iterable<PrettyQrModule> {
   /// Returns the directions to the nearest neighbours of the [point].
   @nonVirtual
   Set<PrettyQrNeighbourDirection> getNeighboursDirections(
-    final Point<int> point,
+    Point<int> point,
   ) {
     return {
       for (final value in PrettyQrNeighbourDirection.values)

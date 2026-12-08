@@ -25,9 +25,9 @@ extension PrettyQrImageExtension on QrImage {
   /// Does not work with nested images on the Web until the stable Flutter 3.7.0
   /// version. See: https://github.com/flutter/flutter/issues/103803.
   Future<ui.Image> toImage({
-    required final int size,
-    final PrettyQrDecoration decoration = const PrettyQrDecoration(),
-    final ImageConfiguration configuration = ImageConfiguration.empty,
+    required int size,
+    PrettyQrDecoration decoration = const PrettyQrDecoration(),
+    ImageConfiguration configuration = ImageConfiguration.empty,
   }) {
     PrettyQrDecoration safeDecoration = decoration;
     if (decoration.image != null && !_isNestedImagesSupported) {
@@ -99,10 +99,10 @@ extension PrettyQrImageExtension on QrImage {
   /// Does not work with nested images on the Web until the stable Flutter 3.7.0
   /// version. See: https://github.com/flutter/flutter/issues/103803.
   Future<ByteData?> toImageAsBytes({
-    required final int size,
-    final ui.ImageByteFormat format = ui.ImageByteFormat.png,
-    final PrettyQrDecoration decoration = const PrettyQrDecoration(),
-    final ImageConfiguration configuration = ImageConfiguration.empty,
+    required int size,
+    ui.ImageByteFormat format = ui.ImageByteFormat.png,
+    PrettyQrDecoration decoration = const PrettyQrDecoration(),
+    ImageConfiguration configuration = ImageConfiguration.empty,
   }) async {
     final image = await toImage(
       size: size,

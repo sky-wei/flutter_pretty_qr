@@ -147,7 +147,7 @@ enum PrettyQrVersion {
 
   /// Returns [PrettyQrVersion] corresponding to the passed [value].
   factory PrettyQrVersion.of(
-    final int value,
+    int value,
   ) {
     for (final version in values) {
       if (version.value == value) return version;

@@ -89,3 +89,6 @@ dart_code_metrics:
   pubspec-rules:
     prefer-caret-version-syntax: false
     prefer-publish-to-none: false
+analyzer:
+  exclude:
+    - build/**

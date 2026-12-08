@@ -66,9 +66,9 @@ abstract class PrettyQrQuietZone {
   ///
   /// {@macro dart.ui.shadow.lerp}
   static PrettyQrQuietZone? lerp(
-    final PrettyQrQuietZone? a,
-    final PrettyQrQuietZone? b,
-    final double t,
+    PrettyQrQuietZone? a,
+    PrettyQrQuietZone? b,
+    double t,
   ) {
     if (identical(a, b)) {
       return a;

@@ -17,7 +17,7 @@ class PrettyQrDataView extends StatefulWidget {
 
   /// The QR code error correction level.
   @protected
-  final int errorCorrectLevel;
+  final QrErrorCorrectLevel errorCorrectLevel;
 
   /// {@macro pretty_qr_code.rendering.PrettyQrRenderView.decoration}
   @protected
@@ -37,8 +37,8 @@ class PrettyQrDataView extends StatefulWidget {
     super.key,
     this.decoration,
     this.errorBuilder,
-    this.errorCorrectLevel = QrErrorCorrectLevel.L,
-  }) : assert(errorCorrectLevel >= 0 && errorCorrectLevel <= 3);
+    this.errorCorrectLevel = QrErrorCorrectLevel.low,
+  });
 
   @override
   State<PrettyQrDataView> createState() => _PrettyQrDataViewState();
@@ -80,8 +80,8 @@ class _PrettyQrDataViewState extends State<PrettyQrDataView> {
       _lastError = null;
       _lastStackTrace = null;
 
-      final qrCode = QrCode.fromData(
-        data: widget.data,
+      final qrCode = QrCode(
+        payload: QrPayload.fromString(widget.data),
         errorCorrectLevel: widget.errorCorrectLevel,
       );
 
@@ -103,10 +103,10 @@ class _PrettyQrDataViewState extends State<PrettyQrDataView> {
           stack: stackTrace,
           informationCollector: () => [
             StringProperty('Data', widget.data),
-            IntProperty(
+            EnumProperty<QrErrorCorrectLevel>(
               'Error correction level',
               widget.errorCorrectLevel,
-              defaultValue: QrErrorCorrectLevel.L,
+              defaultValue: QrErrorCorrectLevel.low,
             ),
           ],
         ),
