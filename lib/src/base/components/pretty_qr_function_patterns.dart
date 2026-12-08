@@ -6,6 +6,18 @@ part of 'pretty_qr_component.dart';
 @sealed
 abstract class PrettyQrFunctionPatternComponent implements PrettyQrComponent {}
 
+/// Identifies the corner where a [PrettyQrPositionDetectionPattern] sits.
+enum PrettyQrFinderPatternCorner {
+  /// Upper-left corner `(0, 0)`.
+  topLeft,
+
+  /// Upper-right corner `(dimension - 7, 0)`.
+  topRight,
+
+  /// Lower-left corner `(0, dimension - 7)`.
+  bottomLeft,
+}
+
 /// The QR Code `Position Detection Pattern`.
 @sealed
 @immutable
@@ -20,6 +32,14 @@ class PrettyQrPositionDetectionPattern extends Rectangle<int>
     int left,
     int top,
   ) : super(left, top, dimension - 1, dimension - 1);
+
+  /// Returns the corner position of this pattern in the QR matrix.
+  @nonVirtual
+  PrettyQrFinderPatternCorner get corner {
+    if (left == 0 && top == 0) return PrettyQrFinderPatternCorner.topLeft;
+    if (left > 0 && top == 0) return PrettyQrFinderPatternCorner.topRight;
+    return PrettyQrFinderPatternCorner.bottomLeft;
+  }
 }
 
 /// The QR Code `Finder Pattern`.

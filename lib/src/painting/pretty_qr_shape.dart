@@ -27,7 +27,6 @@ abstract class PrettyQrShape {
   ///
   /// All the shapes default to [shape] argument.
   @literal
-  @experimental
   const factory PrettyQrShape.custom(
     PrettyQrShape shape, {
     PrettyQrShape? finderPattern,
@@ -87,7 +86,6 @@ abstract class PrettyQrShape {
 
 /// A class for creates custom QR Code shape.
 @sealed
-@experimental
 class PrettyQrCustomShape extends PrettyQrShape {
   @nonVirtual
   final PrettyQrShape shape;
@@ -189,9 +187,9 @@ class PrettyQrCustomShape extends PrettyQrShape {
     const lerp = PrettyQrShape.lerp;
     return PrettyQrCustomShape(
       lerp(a.shape, shape, t)!,
-      finderPattern: lerp(a.finderPattern, finderPattern, t)!,
-      timingPatterns: lerp(a.timingPatterns, timingPatterns, t)!,
-      alignmentPatterns: lerp(a.alignmentPatterns, alignmentPatterns, t)!,
+      finderPattern: lerp(a.finderPattern, finderPattern, t),
+      timingPatterns: lerp(a.timingPatterns, timingPatterns, t),
+      alignmentPatterns: lerp(a.alignmentPatterns, alignmentPatterns, t),
     );
   }
 
@@ -210,9 +208,9 @@ class PrettyQrCustomShape extends PrettyQrShape {
     const lerp = PrettyQrShape.lerp;
     return PrettyQrCustomShape(
       lerp(shape, b.shape, t)!,
-      finderPattern: lerp(finderPattern, b.finderPattern, t)!,
-      timingPatterns: lerp(timingPatterns, b.timingPatterns, t)!,
-      alignmentPatterns: lerp(alignmentPatterns, b.alignmentPatterns, t)!,
+      finderPattern: lerp(finderPattern, b.finderPattern, t),
+      timingPatterns: lerp(timingPatterns, b.timingPatterns, t),
+      alignmentPatterns: lerp(alignmentPatterns, b.alignmentPatterns, t),
     );
   }
 

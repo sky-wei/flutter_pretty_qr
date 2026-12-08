@@ -246,9 +246,197 @@ class _PrettyQrSettings extends StatefulWidget {
   State<_PrettyQrSettings> createState() => _PrettyQrSettingsState();
 }
 
+enum _PrettyQrModuleStyle {
+  dots('Dots'),
+  smooth('Smooth'),
+  squares('Squares'),
+  barsHorizontal('Bars (Horizontal)'),
+  barsVertical('Bars (Vertical)'),
+  liquid('Liquid'),
+  bevel('Bevel'),
+  diamond('Diamond'),
+  star('Star'),
+  cross('Cross'),
+  hexagon('Hexagon'),
+  custom('Custom');
+
+  final String label;
+
+  const _PrettyQrModuleStyle(this.label);
+
+  bool get supportsDensity => switch (this) {
+        dots ||
+        squares ||
+        barsHorizontal ||
+        barsVertical ||
+        diamond ||
+        star ||
+        cross ||
+        hexagon =>
+          true,
+        smooth || liquid || bevel || custom => false,
+      };
+}
+
+enum _PrettyQrShowcasePreset {
+  smooth(
+    label: 'Classic',
+    moduleStyle: _PrettyQrModuleStyle.smooth,
+    customEyeEnabled: false,
+    eyeFrameShape: PrettyQrEyeFrameShape.rounded,
+    eyeBallShape: PrettyQrEyeBallShape.rounded,
+    eyeSymmetry: PrettyQrEyeSymmetry.radialOutward,
+    eyeRoundFactor: 0.65,
+    density: 0.9,
+    isRounded: true,
+    useAccentEyeColor: false,
+    useGradient: false,
+  ),
+  liquidTeardrop(
+    label: 'Liquid Drop',
+    moduleStyle: _PrettyQrModuleStyle.liquid,
+    customEyeEnabled: true,
+    eyeFrameShape: PrettyQrEyeFrameShape.teardrop,
+    eyeBallShape: PrettyQrEyeBallShape.teardrop,
+    eyeSymmetry: PrettyQrEyeSymmetry.radialInward,
+    eyeRoundFactor: 0.85,
+    density: 1.0,
+    isRounded: true,
+    useAccentEyeColor: false,
+    useGradient: false,
+  ),
+  cyberBevel(
+    label: 'Cyber Bevel',
+    moduleStyle: _PrettyQrModuleStyle.bevel,
+    customEyeEnabled: true,
+    eyeFrameShape: PrettyQrEyeFrameShape.chamfered,
+    eyeBallShape: PrettyQrEyeBallShape.diamond,
+    eyeSymmetry: PrettyQrEyeSymmetry.radialOutward,
+    eyeRoundFactor: 0.8,
+    density: 1.0,
+    isRounded: true,
+    useAccentEyeColor: true,
+    useGradient: false,
+  ),
+  sparkleLeaf(
+    label: 'Sparkle Leaf',
+    moduleStyle: _PrettyQrModuleStyle.star,
+    customEyeEnabled: true,
+    eyeFrameShape: PrettyQrEyeFrameShape.leaf,
+    eyeBallShape: PrettyQrEyeBallShape.star,
+    eyeSymmetry: PrettyQrEyeSymmetry.radialOutward,
+    eyeRoundFactor: 0.8,
+    density: 1.0,
+    isRounded: true,
+    useAccentEyeColor: false,
+    useGradient: true,
+  ),
+  barcodePill(
+    label: 'Pill Bars',
+    moduleStyle: _PrettyQrModuleStyle.barsHorizontal,
+    customEyeEnabled: true,
+    eyeFrameShape: PrettyQrEyeFrameShape.squircle,
+    eyeBallShape: PrettyQrEyeBallShape.rounded,
+    eyeSymmetry: PrettyQrEyeSymmetry.uniform,
+    eyeRoundFactor: 0.6,
+    density: 0.85,
+    isRounded: true,
+    useAccentEyeColor: false,
+    useGradient: false,
+  ),
+  honeycombDots(
+    label: 'Honeycomb',
+    moduleStyle: _PrettyQrModuleStyle.hexagon,
+    customEyeEnabled: true,
+    eyeFrameShape: PrettyQrEyeFrameShape.dotted,
+    eyeBallShape: PrettyQrEyeBallShape.hexagon,
+    eyeSymmetry: PrettyQrEyeSymmetry.uniform,
+    eyeRoundFactor: 0.4,
+    density: 0.92,
+    isRounded: true,
+    useAccentEyeColor: true,
+    useGradient: false,
+  );
+
+  final String label;
+  final _PrettyQrModuleStyle moduleStyle;
+  final bool customEyeEnabled;
+  final PrettyQrEyeFrameShape eyeFrameShape;
+  final PrettyQrEyeBallShape eyeBallShape;
+  final PrettyQrEyeSymmetry eyeSymmetry;
+  final double eyeRoundFactor;
+  final double density;
+  final bool isRounded;
+  final bool useAccentEyeColor;
+  final bool useGradient;
+
+  const _PrettyQrShowcasePreset({
+    required this.label,
+    required this.moduleStyle,
+    required this.customEyeEnabled,
+    required this.eyeFrameShape,
+    required this.eyeBallShape,
+    required this.eyeSymmetry,
+    required this.eyeRoundFactor,
+    required this.density,
+    required this.isRounded,
+    required this.useAccentEyeColor,
+    required this.useGradient,
+  });
+}
+
 class _PrettyQrSettingsState extends State<_PrettyQrSettings> {
   @protected
+  static final kDefaultGradientBrush = PrettyQrBrush.gradient(
+    gradient: LinearGradient(
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+      colors: [
+        Colors.teal[300]!,
+        Colors.blue[300]!,
+        Colors.pink[300]!,
+      ],
+    ),
+  );
+
+  @protected
   Color brush = _PrettyQrSettings.kDefaultQrDecorationBrush;
+
+  @protected
+  _PrettyQrShowcasePreset? activePreset = _PrettyQrShowcasePreset.smooth;
+
+  @protected
+  _PrettyQrModuleStyle moduleStyle = _PrettyQrModuleStyle.smooth;
+
+  @protected
+  bool isRounded = true;
+
+  @protected
+  double moduleDensity = 0.9;
+
+  @protected
+  bool customEyeEnabled = false;
+
+  @protected
+  bool styleAlignmentPatterns = true;
+
+  @protected
+  PrettyQrEyeFrameShape eyeFrameShape = PrettyQrEyeFrameShape.rounded;
+
+  @protected
+  PrettyQrEyeBallShape eyeBallShape = PrettyQrEyeBallShape.rounded;
+
+  @protected
+  PrettyQrEyeSymmetry eyeSymmetry = PrettyQrEyeSymmetry.radialOutward;
+
+  @protected
+  double eyeRoundFactor = 0.65;
+
+  @protected
+  bool useAccentEyeColor = false;
+
+  @protected
+  PrettyQrShape? cachedRandomShape;
 
   @protected
   final random = Random(DateTime.now().microsecondsSinceEpoch);
@@ -273,33 +461,15 @@ class _PrettyQrSettingsState extends State<_PrettyQrSettings> {
 
   @protected
   bool? get isRoundedBorders {
-    var shape = widget.decoration.shape;
-    if (shape is PrettyQrDotsSymbol) {
+    if (moduleStyle == _PrettyQrModuleStyle.dots ||
+        moduleStyle == _PrettyQrModuleStyle.custom) {
       return null;
-    } else if (shape is PrettyQrCustomShape) {
-      return null;
-    } else if (shape is PrettyQrSmoothSymbol) {
-      return shape.roundFactor > 0;
-    } else if (shape is PrettyQrSquaresSymbol) {
-      return shape.rounding > 0;
     }
-    return false;
+    return isRounded;
   }
 
   @protected
-  String get shapeName {
-    var shape = widget.decoration.shape;
-    if (shape is PrettyQrDotsSymbol) {
-      return 'Dots';
-    } else if (shape is PrettyQrCustomShape) {
-      return 'Custom';
-    } else if (shape is PrettyQrSmoothSymbol) {
-      return 'Smooth';
-    } else if (shape is PrettyQrSquaresSymbol) {
-      return 'Squares';
-    }
-    return '';
-  }
+  String get shapeName => moduleStyle.label;
 
   @protected
   void showExportPath(String? path) {
@@ -313,6 +483,25 @@ class _PrettyQrSettingsState extends State<_PrettyQrSettings> {
   Widget build(BuildContext context) {
     return Column(
       children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final preset in _PrettyQrShowcasePreset.values)
+                  ChoiceChip(
+                    label: Text(preset.label),
+                    selected: activePreset == preset,
+                    onSelected: (_) => applyPreset(preset),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        const Divider(),
         SwitchListTile.adaptive(
           value: widget.decoration.quietZone != PrettyQrQuietZone.zero,
           onChanged: (value) => toggleQuietZone(),
@@ -322,30 +511,19 @@ class _PrettyQrSettingsState extends State<_PrettyQrSettings> {
         const Divider(),
         LayoutBuilder(
           builder: (context, constraints) {
-            return PopupMenuButton(
-              onSelected: changeShape,
+            return PopupMenuButton<_PrettyQrModuleStyle>(
+              onSelected: changeStyle,
               constraints: BoxConstraints(
                 minWidth: constraints.maxWidth,
               ),
-              initialValue: widget.decoration.shape.runtimeType,
+              initialValue: moduleStyle,
               itemBuilder: (context) {
                 return [
-                  const PopupMenuItem(
-                    value: PrettyQrDotsSymbol,
-                    child: Text('Dots'),
-                  ),
-                  const PopupMenuItem(
-                    value: PrettyQrSmoothSymbol,
-                    child: Text('Smooth'),
-                  ),
-                  const PopupMenuItem(
-                    value: PrettyQrSquaresSymbol,
-                    child: Text('Squares'),
-                  ),
-                  const PopupMenuItem(
-                    value: PrettyQrCustomShape,
-                    child: Text('Custom'),
-                  ),
+                  for (final style in _PrettyQrModuleStyle.values)
+                    PopupMenuItem(
+                      value: style,
+                      child: Text(style.label),
+                    ),
                 ];
               },
               child: ListTile(
@@ -354,10 +532,10 @@ class _PrettyQrSettingsState extends State<_PrettyQrSettings> {
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    if (widget.decoration.shape is PrettyQrCustomShape) ...[
+                    if (moduleStyle == _PrettyQrModuleStyle.custom) ...[
                       OutlinedButton(
                         onPressed: () {
-                          changeShape(PrettyQrCustomShape);
+                          changeStyle(_PrettyQrModuleStyle.custom);
                         },
                         child: Row(
                           children: [
@@ -378,7 +556,116 @@ class _PrettyQrSettingsState extends State<_PrettyQrSettings> {
             );
           },
         ),
-        if (widget.decoration.shape is! PrettyQrCustomShape)
+        if (moduleStyle.supportsDensity)
+          ListTile(
+            leading: const Icon(Icons.grain_outlined),
+            title: const Text('Density'),
+            subtitle: Slider(
+              min: 0.5,
+              max: 1.0,
+              divisions: 10,
+              value: moduleDensity,
+              label: moduleDensity.toStringAsFixed(2),
+              onChanged: (value) {
+                activePreset = null;
+                moduleDensity = value;
+                applyShapeUpdate();
+              },
+            ),
+            trailing: Text(
+              moduleDensity.toStringAsFixed(2),
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
+          ),
+        if (moduleStyle != _PrettyQrModuleStyle.custom) ...[
+          SwitchListTile.adaptive(
+            value: customEyeEnabled,
+            onChanged: (value) {
+              activePreset = null;
+              customEyeEnabled = value;
+              applyShapeUpdate();
+            },
+            secondary: const Icon(Icons.center_focus_strong_outlined),
+            title: const Text('Custom Eye'),
+          ),
+          if (customEyeEnabled) ...[
+            buildPopupListTile<PrettyQrEyeFrameShape>(
+              icon: Icons.crop_square_outlined,
+              title: 'Eye Frame',
+              currentValue: eyeFrameShape,
+              values: PrettyQrEyeFrameShape.values,
+              labelBuilder: (value) => formatEnumName(value.name),
+              onSelected: (value) {
+                activePreset = null;
+                eyeFrameShape = value;
+                applyShapeUpdate();
+              },
+            ),
+            buildPopupListTile<PrettyQrEyeBallShape>(
+              icon: Icons.adjust_outlined,
+              title: 'Eye Ball',
+              currentValue: eyeBallShape,
+              values: PrettyQrEyeBallShape.values,
+              labelBuilder: (value) => formatEnumName(value.name),
+              onSelected: (value) {
+                activePreset = null;
+                eyeBallShape = value;
+                applyShapeUpdate();
+              },
+            ),
+            buildPopupListTile<PrettyQrEyeSymmetry>(
+              icon: Icons.flip_outlined,
+              title: 'Eye Symmetry',
+              currentValue: eyeSymmetry,
+              values: PrettyQrEyeSymmetry.values,
+              labelBuilder: (value) => formatEnumName(value.name),
+              onSelected: (value) {
+                activePreset = null;
+                eyeSymmetry = value;
+                applyShapeUpdate();
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.rounded_corner),
+              title: const Text('Eye Rounding'),
+              subtitle: Slider(
+                min: 0.0,
+                max: 1.0,
+                divisions: 10,
+                value: eyeRoundFactor,
+                label: eyeRoundFactor.toStringAsFixed(2),
+                onChanged: (value) {
+                  activePreset = null;
+                  eyeRoundFactor = value;
+                  applyShapeUpdate();
+                },
+              ),
+              trailing: Text(
+                eyeRoundFactor.toStringAsFixed(2),
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
+            ),
+            SwitchListTile.adaptive(
+              value: styleAlignmentPatterns,
+              onChanged: (value) {
+                activePreset = null;
+                styleAlignmentPatterns = value;
+                applyShapeUpdate();
+              },
+              secondary: const Icon(Icons.grid_on_outlined),
+              title: const Text('Style Alignment Patterns'),
+            ),
+            SwitchListTile.adaptive(
+              value: useAccentEyeColor,
+              onChanged: (value) {
+                activePreset = null;
+                useAccentEyeColor = value;
+                applyShapeUpdate();
+              },
+              secondary: const Icon(Icons.palette_outlined),
+              title: const Text('Accent Eye Color'),
+            ),
+          ],
           LayoutBuilder(
             builder: (context, constraints) {
               return PopupMenuButton(
@@ -411,6 +698,7 @@ class _PrettyQrSettingsState extends State<_PrettyQrSettings> {
               );
             },
           ),
+        ],
         SwitchListTile.adaptive(
           value: widget.decoration.background != Colors.transparent,
           onChanged: (value) => toggleBackground(),
@@ -528,67 +816,178 @@ class _PrettyQrSettingsState extends State<_PrettyQrSettings> {
   }
 
   @protected
-  void changeShape(
-    Type type,
-  ) {
-    var shape = widget.decoration.shape;
-    switch (type) {
-      case PrettyQrDotsSymbol:
-        shape = PrettyQrDotsSymbol(color: brush);
-        break;
-      case PrettyQrSmoothSymbol:
-        shape = PrettyQrSmoothSymbol(color: brush);
-        break;
-      case PrettyQrSquaresSymbol:
-        shape = PrettyQrSquaresSymbol(
-          color: brush,
-          density: 0.86,
-          rounding: 0.5,
+  Widget buildPopupListTile<T>({
+    required IconData icon,
+    required String title,
+    required T currentValue,
+    required List<T> values,
+    required String Function(T value) labelBuilder,
+    required ValueChanged<T> onSelected,
+  }) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return PopupMenuButton<T>(
+          onSelected: onSelected,
+          constraints: BoxConstraints(
+            minWidth: constraints.maxWidth,
+          ),
+          initialValue: currentValue,
+          itemBuilder: (context) {
+            return [
+              for (final value in values)
+                PopupMenuItem<T>(
+                  value: value,
+                  child: Text(labelBuilder(value)),
+                ),
+            ];
+          },
+          child: ListTile(
+            leading: Icon(icon),
+            title: Text(title),
+            trailing: Text(
+              labelBuilder(currentValue),
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
+          ),
         );
-        break;
-      case PrettyQrCustomShape:
-        shape = randomShape();
-        break;
-      default:
+      },
+    );
+  }
+
+  @protected
+  void applyPreset(_PrettyQrShowcasePreset preset) {
+    activePreset = preset;
+    moduleStyle = preset.moduleStyle;
+    customEyeEnabled = preset.customEyeEnabled;
+    eyeFrameShape = preset.eyeFrameShape;
+    eyeBallShape = preset.eyeBallShape;
+    eyeSymmetry = preset.eyeSymmetry;
+    eyeRoundFactor = preset.eyeRoundFactor;
+    moduleDensity = preset.density;
+    isRounded = preset.isRounded;
+    useAccentEyeColor = preset.useAccentEyeColor;
+    brush = preset.useGradient
+        ? kDefaultGradientBrush
+        : _PrettyQrSettings.kDefaultQrDecorationBrush;
+    applyShapeUpdate();
+  }
+
+  @protected
+  String formatEnumName(String rawName) {
+    if (rawName.isEmpty) return rawName;
+    return rawName[0].toUpperCase() + rawName.substring(1);
+  }
+
+  @protected
+  void changeStyle(_PrettyQrModuleStyle style) {
+    activePreset = null;
+    moduleStyle = style;
+    if (style == _PrettyQrModuleStyle.custom) {
+      cachedRandomShape = randomShape();
+    } else if (style == _PrettyQrModuleStyle.squares) {
+      isRounded = true;
     }
-    widget.onChanged?.call(widget.decoration.copyWith(shape: shape));
+    applyShapeUpdate();
+  }
+
+  @protected
+  void applyShapeUpdate() {
+    widget.onChanged?.call(widget.decoration.copyWith(shape: buildShape()));
+  }
+
+  @protected
+  PrettyQrShape buildShape() {
+    if (moduleStyle == _PrettyQrModuleStyle.custom) {
+      return cachedRandomShape ??= randomShape();
+    }
+
+    final moduleShape = switch (moduleStyle) {
+      _PrettyQrModuleStyle.dots => PrettyQrDotsSymbol(
+          color: brush,
+          density: moduleDensity,
+        ),
+      _PrettyQrModuleStyle.smooth => PrettyQrSmoothSymbol(
+          color: brush,
+          roundFactor: isRounded ? 1.0 : 0.0,
+        ),
+      _PrettyQrModuleStyle.squares => PrettyQrSquaresSymbol(
+          color: brush,
+          density: moduleDensity,
+          rounding: isRounded ? 0.5 : 0.0,
+        ),
+      _PrettyQrModuleStyle.barsHorizontal => PrettyQrBarsSymbol(
+          color: brush,
+          axis: Axis.horizontal,
+          density: moduleDensity,
+          roundFactor: isRounded ? 1.0 : 0.0,
+        ),
+      _PrettyQrModuleStyle.barsVertical => PrettyQrBarsSymbol(
+          color: brush,
+          axis: Axis.vertical,
+          density: moduleDensity,
+          roundFactor: isRounded ? 1.0 : 0.0,
+        ),
+      _PrettyQrModuleStyle.liquid => PrettyQrLiquidSymbol(
+          color: brush,
+          roundFactor: isRounded ? 1.0 : 0.0,
+        ),
+      _PrettyQrModuleStyle.bevel => PrettyQrBevelSymbol(
+          color: brush,
+          bevelFactor: isRounded ? 0.75 : 0.0,
+        ),
+      _PrettyQrModuleStyle.diamond => PrettyQrDiamondSymbol(
+          color: brush,
+          density: moduleDensity,
+          rounding: isRounded ? 0.4 : 0.0,
+        ),
+      _PrettyQrModuleStyle.star => PrettyQrStarSymbol(
+          color: brush,
+          density: moduleDensity,
+          rounding: isRounded ? 0.4 : 0.0,
+        ),
+      _PrettyQrModuleStyle.cross => PrettyQrCrossSymbol(
+          color: brush,
+          density: moduleDensity,
+          rounding: isRounded ? 0.4 : 0.0,
+        ),
+      _PrettyQrModuleStyle.hexagon => PrettyQrHexagonSymbol(
+          color: brush,
+          density: moduleDensity,
+          rounding: isRounded ? 0.4 : 0.0,
+        ),
+      _PrettyQrModuleStyle.custom => randomShape(),
+    };
+
+    if (!customEyeEnabled) {
+      return moduleShape;
+    }
+
+    final eyeShape = PrettyQrEyeShape(
+      color: brush,
+      frameColor: useAccentEyeColor ? const Color(0xFF8D3B56) : null,
+      ballColor: useAccentEyeColor ? const Color(0xFFD81B60) : null,
+      frameShape: eyeFrameShape,
+      ballShape: eyeBallShape,
+      frameRoundFactor: eyeRoundFactor,
+      ballRoundFactor: eyeRoundFactor,
+      symmetry: eyeSymmetry,
+    );
+
+    return PrettyQrShape.custom(
+      moduleShape,
+      finderPattern: eyeShape,
+      alignmentPatterns: styleAlignmentPatterns ? eyeShape : null,
+    );
   }
 
   @protected
   void toggleColor(bool value) {
+    activePreset = null;
     brush = value
         ? _PrettyQrSettings.kDefaultQrDecorationBrush
-        : PrettyQrBrush.gradient(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [
-                Colors.teal[200]!,
-                Colors.blue[200]!,
-                Colors.red[200]!,
-              ],
-            ),
-          );
+        : kDefaultGradientBrush;
 
-    var shape = widget.decoration.shape;
-    if (shape is PrettyQrDotsSymbol) {
-      shape = PrettyQrDotsSymbol(
-        color: brush,
-      );
-    } else if (shape is PrettyQrSmoothSymbol) {
-      shape = PrettyQrSmoothSymbol(
-        color: brush,
-        roundFactor: shape.roundFactor,
-      );
-    } else if (shape is PrettyQrSquaresSymbol) {
-      shape = PrettyQrSquaresSymbol(
-        color: brush,
-        density: shape.density,
-        rounding: shape.rounding,
-      );
-    }
-
-    widget.onChanged?.call(widget.decoration.copyWith(shape: shape));
+    applyShapeUpdate();
   }
 
   @protected
@@ -615,22 +1014,9 @@ class _PrettyQrSettingsState extends State<_PrettyQrSettings> {
 
   @protected
   void toggleRoundedCorners() {
-    var shape = widget.decoration.shape;
-
-    if (shape is PrettyQrSmoothSymbol) {
-      shape = PrettyQrSmoothSymbol(
-        color: shape.color,
-        roundFactor: isRoundedBorders! ? 0 : 1,
-      );
-    } else if (shape is PrettyQrSquaresSymbol) {
-      shape = PrettyQrSquaresSymbol(
-        color: shape.color,
-        density: shape.density,
-        rounding: isRoundedBorders! ? 0 : 0.5,
-      );
-    }
-
-    widget.onChanged?.call(widget.decoration.copyWith(shape: shape));
+    activePreset = null;
+    isRounded = !isRounded;
+    applyShapeUpdate();
   }
 
   @protected
@@ -686,12 +1072,44 @@ class _PrettyQrSettingsState extends State<_PrettyQrSettings> {
         density: 0.86,
         unifiedFinderPattern: random.nextBool(),
       ),
+      PrettyQrBarsSymbol(
+        color: colors[random.nextInt(colors.length)],
+        axis: random.nextBool() ? Axis.horizontal : Axis.vertical,
+      ),
+      PrettyQrLiquidSymbol(
+        color: colors[random.nextInt(colors.length)],
+      ),
+      PrettyQrBevelSymbol(
+        color: colors[random.nextInt(colors.length)],
+      ),
+      PrettyQrDiamondSymbol(
+        color: colors[random.nextInt(colors.length)],
+      ),
+      PrettyQrStarSymbol(
+        color: colors[random.nextInt(colors.length)],
+      ),
+      PrettyQrCrossSymbol(
+        color: colors[random.nextInt(colors.length)],
+      ),
+      PrettyQrHexagonSymbol(
+        color: colors[random.nextInt(colors.length)],
+      ),
     ];
+
+    final randomEye = PrettyQrEyeShape(
+      color: colors[random.nextInt(colors.length)],
+      frameShape: PrettyQrEyeFrameShape
+          .values[random.nextInt(PrettyQrEyeFrameShape.values.length)],
+      ballShape: PrettyQrEyeBallShape
+          .values[random.nextInt(PrettyQrEyeBallShape.values.length)],
+      frameRoundFactor: 0.65,
+      ballRoundFactor: 0.65,
+    );
 
     return PrettyQrShape.custom(
       types[random.nextInt(types.length)],
-      finderPattern: types[random.nextInt(types.length)],
-      alignmentPatterns: types[random.nextInt(types.length)],
+      finderPattern: randomEye,
+      alignmentPatterns: randomEye,
       timingPatterns: types[random.nextInt(types.length)],
     );
   }

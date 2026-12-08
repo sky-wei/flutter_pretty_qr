@@ -26,10 +26,18 @@ export 'src/painting/pretty_qr_quiet_zone.dart';
 export 'src/painting/clippers/pretty_qr_circle_clipper.dart';
 export 'src/painting/clippers/pretty_qr_rectangle_clipper.dart';
 
+export 'src/painting/shapes/pretty_qr_bars_symbol.dart';
+export 'src/painting/shapes/pretty_qr_bevel_symbol.dart';
+export 'src/painting/shapes/pretty_qr_cross_symbol.dart';
+export 'src/painting/shapes/pretty_qr_diamond_symbol.dart';
 export 'src/painting/shapes/pretty_qr_dots_symbol.dart';
+export 'src/painting/shapes/pretty_qr_eye_shape.dart';
+export 'src/painting/shapes/pretty_qr_hexagon_symbol.dart';
+export 'src/painting/shapes/pretty_qr_liquid_symbol.dart';
 export 'src/painting/shapes/pretty_qr_rounded_symbol.dart';
 export 'src/painting/shapes/pretty_qr_smooth_symbol.dart';
 export 'src/painting/shapes/pretty_qr_squares_symbol.dart';
+export 'src/painting/shapes/pretty_qr_star_symbol.dart';
 
 export 'src/painting/decoration/pretty_qr_decoration.dart';
 export 'src/painting/decoration/pretty_qr_decoration_image.dart';
