@@ -8,6 +8,7 @@ import 'package:pretty_qr_code/src/painting/pretty_qr_shape.dart';
 import 'package:pretty_qr_code/src/painting/pretty_qr_painter.dart';
 import 'package:pretty_qr_code/src/painting/pretty_qr_quiet_zone.dart';
 import 'package:pretty_qr_code/src/painting/shapes/pretty_qr_smooth_symbol.dart';
+import 'package:pretty_qr_code/src/painting/decoration/pretty_qr_backdrop.dart';
 import 'package:pretty_qr_code/src/painting/decoration/pretty_qr_decoration_image.dart';
 
 /// {@template pretty_qr_code.painting.PrettyQrDecoration}
@@ -34,10 +35,20 @@ class PrettyQrDecoration with Diagnosticable {
   @nonVirtual
   final PrettyQrDecorationImage? image;
 
+  /// An optional background image painted behind the QR code (independent of
+  /// [image] and [foregroundImage]).
+  @nonVirtual
+  final PrettyQrDecorationImage? backgroundImage;
+
   /// An optional foreground image painted over the QR code (independent of
   /// [image]), suitable for watermarks, frames, corner badges, or texture masks.
   @nonVirtual
   final PrettyQrDecorationImage? foregroundImage;
+
+  /// Optional protective light backdrop painted behind light modules and
+  /// functional patterns to keep QR codes scannable over complex backgrounds.
+  @nonVirtual
+  final PrettyQrBackdrop? backdrop;
 
   /// The default QR code shape.
   ///
@@ -52,7 +63,9 @@ class PrettyQrDecoration with Diagnosticable {
   @literal
   const PrettyQrDecoration({
     this.image,
+    this.backgroundImage,
     this.foregroundImage,
+    this.backdrop,
     this.quietZone,
     this.background,
     // ignore: deprecated_member_use_from_same_package, backward compatibility.
@@ -70,14 +83,18 @@ class PrettyQrDecoration with Diagnosticable {
   @useResult
   PrettyQrDecoration copyWith({
     PrettyQrDecorationImage? image,
+    PrettyQrDecorationImage? backgroundImage,
     PrettyQrDecorationImage? foregroundImage,
+    PrettyQrBackdrop? backdrop,
     PrettyQrQuietZone? quietZone,
     Color? background,
     PrettyQrShape? shape,
   }) {
     return PrettyQrDecoration(
       image: image ?? this.image,
+      backgroundImage: backgroundImage ?? this.backgroundImage,
       foregroundImage: foregroundImage ?? this.foregroundImage,
+      backdrop: backdrop ?? this.backdrop,
       quietZone: quietZone ?? this.quietZone,
       background: background ?? this.background,
       shape: shape ?? this.shape,
@@ -110,11 +127,17 @@ class PrettyQrDecoration with Diagnosticable {
 
     return PrettyQrDecoration(
       image: PrettyQrDecorationImage.lerp(a?.image, b?.image, t),
+      backgroundImage: PrettyQrDecorationImage.lerp(
+        a?.backgroundImage,
+        b?.backgroundImage,
+        t,
+      ),
       foregroundImage: PrettyQrDecorationImage.lerp(
         a?.foregroundImage,
         b?.foregroundImage,
         t,
       ),
+      backdrop: PrettyQrBackdrop.lerp(a?.backdrop, b?.backdrop, t),
       quietZone: PrettyQrQuietZone.lerp(a?.quietZone, b?.quietZone, t),
       background: PrettyQrBrush.lerp(a?.background, b?.background, t),
       shape: PrettyQrShape.lerp(a?.shape, b?.shape, t)!,
@@ -128,11 +151,19 @@ class PrettyQrDecoration with Diagnosticable {
       ..add(DiagnosticsProperty('image', image, defaultValue: null))
       ..add(
         DiagnosticsProperty(
+          'backgroundImage',
+          backgroundImage,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty(
           'foregroundImage',
           foregroundImage,
           defaultValue: null,
         ),
       )
+      ..add(DiagnosticsProperty('backdrop', backdrop, defaultValue: null))
       ..add(DiagnosticsProperty('quietZone', quietZone, defaultValue: null))
       ..add(DiagnosticsProperty('background', background, defaultValue: null))
       ..add(DiagnosticsProperty('shape', shape));
@@ -140,7 +171,15 @@ class PrettyQrDecoration with Diagnosticable {
 
   @override
   int get hashCode {
-    return Object.hash(image, foregroundImage, background, shape, quietZone);
+    return Object.hash(
+      image,
+      backgroundImage,
+      foregroundImage,
+      backdrop,
+      background,
+      shape,
+      quietZone,
+    );
   }
 
   @override
@@ -151,7 +190,9 @@ class PrettyQrDecoration with Diagnosticable {
 
     return other is PrettyQrDecoration &&
         other.image == image &&
+        other.backgroundImage == backgroundImage &&
         other.foregroundImage == foregroundImage &&
+        other.backdrop == backdrop &&
         other.quietZone == quietZone &&
         other.background == background &&
         other.shape == shape;

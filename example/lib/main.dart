@@ -443,6 +443,53 @@ enum _PrettyQrForegroundMode {
   }
 }
 
+enum _PrettyQrBackgroundMode {
+  softWatermark(
+    label: 'Soft Watermark',
+    opacity: 0.24,
+    backdrop: null,
+  ),
+  posterBackdrop(
+    label: 'Poster + Backdrop',
+    opacity: 0.85,
+    backdrop: PrettyQrBackdrop(
+      color: Color(0xD9FFFFFF),
+      functionPatternsOnly: false,
+      density: 0.85,
+      rounding: 0.6,
+    ),
+  ),
+  posterEyeGuard(
+    label: 'Poster + Eye Guard',
+    opacity: 0.85,
+    backdrop: PrettyQrBackdrop(
+      color: Color(0xEBFFFFFF),
+      functionPatternsOnly: true,
+      rounding: 0.6,
+    ),
+  );
+
+  final String label;
+  final double opacity;
+  final PrettyQrBackdrop? backdrop;
+
+  const _PrettyQrBackgroundMode({
+    required this.label,
+    required this.opacity,
+    required this.backdrop,
+  });
+
+  PrettyQrDecorationImage toDecorationImage() {
+    return PrettyQrDecorationImage(
+      image: const AssetImage('images/flutter.png'),
+      scale: 1.0,
+      opacity: opacity,
+      fit: BoxFit.cover,
+      coverQuietZone: true,
+    );
+  }
+}
+
 class _PrettyQrSettingsState extends State<_PrettyQrSettings> {
   @protected
   static final kDefaultGradientBrush = PrettyQrBrush.gradient(
@@ -495,6 +542,10 @@ class _PrettyQrSettingsState extends State<_PrettyQrSettings> {
 
   @protected
   _PrettyQrForegroundMode foregroundMode = _PrettyQrForegroundMode.cornerBadge;
+
+  @protected
+  _PrettyQrBackgroundMode backgroundMode =
+      _PrettyQrBackgroundMode.posterBackdrop;
 
   @protected
   PrettyQrShape? cachedRandomShape;
@@ -766,6 +817,21 @@ class _PrettyQrSettingsState extends State<_PrettyQrSettings> {
           secondary: const Icon(Icons.format_color_fill),
           title: const Text('Background'),
         ),
+        SwitchListTile.adaptive(
+          value: widget.decoration.backgroundImage != null,
+          onChanged: (value) => toggleBackgroundImage(),
+          secondary: const Icon(Icons.wallpaper_outlined),
+          title: const Text('Background image'),
+        ),
+        if (widget.decoration.backgroundImage != null)
+          buildPopupListTile<_PrettyQrBackgroundMode>(
+            icon: Icons.shield_outlined,
+            title: 'Background mode',
+            currentValue: backgroundMode,
+            values: _PrettyQrBackgroundMode.values,
+            labelBuilder: (value) => value.label,
+            onSelected: changeBackgroundMode,
+          ),
         if (isRoundedBorders != null)
           SwitchListTile.adaptive(
             value: isRoundedBorders ?? true,
@@ -1120,10 +1186,44 @@ class _PrettyQrSettingsState extends State<_PrettyQrSettings> {
 
     widget.onChanged?.call(PrettyQrDecoration(
       image: image,
+      backgroundImage: widget.decoration.backgroundImage,
       foregroundImage: widget.decoration.foregroundImage,
+      backdrop: widget.decoration.backdrop,
       shape: widget.decoration.shape,
       quietZone: widget.decoration.quietZone,
       background: widget.decoration.background,
+    ));
+  }
+
+  @protected
+  void toggleBackgroundImage() {
+    final enabled = widget.decoration.backgroundImage == null;
+    widget.onChanged?.call(PrettyQrDecoration(
+      image: widget.decoration.image,
+      backgroundImage: enabled ? backgroundMode.toDecorationImage() : null,
+      foregroundImage: widget.decoration.foregroundImage,
+      backdrop: enabled ? backgroundMode.backdrop : null,
+      shape: widget.decoration.shape,
+      quietZone: widget.decoration.quietZone,
+      background: enabled && widget.decoration.background == Colors.transparent
+          ? Colors.white
+          : widget.decoration.background,
+    ));
+  }
+
+  @protected
+  void changeBackgroundMode(_PrettyQrBackgroundMode mode) {
+    backgroundMode = mode;
+    widget.onChanged?.call(PrettyQrDecoration(
+      image: widget.decoration.image,
+      backgroundImage: mode.toDecorationImage(),
+      foregroundImage: widget.decoration.foregroundImage,
+      backdrop: mode.backdrop,
+      shape: widget.decoration.shape,
+      quietZone: widget.decoration.quietZone,
+      background: widget.decoration.background == Colors.transparent
+          ? Colors.white
+          : widget.decoration.background,
     ));
   }
 
@@ -1158,7 +1258,9 @@ class _PrettyQrSettingsState extends State<_PrettyQrSettings> {
 
     widget.onChanged?.call(PrettyQrDecoration(
       image: widget.decoration.image,
+      backgroundImage: widget.decoration.backgroundImage,
       foregroundImage: nextForeground,
+      backdrop: widget.decoration.backdrop,
       shape: widget.decoration.shape,
       quietZone: widget.decoration.quietZone,
       background: widget.decoration.background,

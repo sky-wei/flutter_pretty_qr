@@ -9,10 +9,19 @@ import 'package:pretty_qr_code/src/rendering/pretty_qr_painting_context.dart';
 import 'package:pretty_qr_code/src/rendering/pretty_qr_render_capabilities.dart';
 
 import 'package:pretty_qr_code/src/painting/pretty_qr_brush.dart';
+import 'package:pretty_qr_code/src/painting/pretty_qr_shape.dart';
+import 'package:pretty_qr_code/src/painting/decoration/pretty_qr_backdrop.dart';
 import 'package:pretty_qr_code/src/painting/decoration/pretty_qr_decoration.dart';
 import 'package:pretty_qr_code/src/painting/decoration/pretty_qr_decoration_image.dart';
 import 'package:pretty_qr_code/src/painting/extensions/pretty_qr_module_extensions.dart';
 import 'package:pretty_qr_code/src/painting/extensions/pretty_qr_quiet_zone_extension.dart';
+import 'package:pretty_qr_code/src/painting/extensions/pretty_qr_rectangle_extensions.dart';
+
+enum _PrettyQrImageSlot {
+  main,
+  background,
+  foreground,
+}
 
 /// A stateful class that can paint a QR code.
 ///
@@ -33,9 +42,17 @@ class PrettyQrPainter {
   @protected
   PrettyQrMatrix? _clippedMatrix;
 
+  /// Cached points excluded by an embedded image.
+  @protected
+  Set<Point>? _excludedPoints;
+
   /// The painter for a [PrettyQrDecorationImage].
   @protected
   DecorationImagePainter? _decorationImagePainter;
+
+  /// The painter for [PrettyQrDecoration.backgroundImage].
+  @protected
+  DecorationImagePainter? _backgroundImagePainter;
 
   /// The painter for [PrettyQrDecoration.foregroundImage].
   @protected
@@ -68,19 +85,32 @@ class PrettyQrPainter {
     final quietZone = decoration.quietZone.resolveWidth(context);
     final shapeBounds = decoration.shape.getBounds(context);
     final image = decoration.image;
+    final backgroundImage = decoration.backgroundImage;
     final foregroundImage = decoration.foregroundImage;
+    final backdrop = decoration.backdrop;
     final needsForegroundLayer =
         foregroundImage != null && foregroundImage.blendMode != BlendMode.srcOver;
 
+    if (backgroundImage != null) {
+      _paintSlotImage(
+        context: context,
+        decorationImage: backgroundImage,
+        quietZone: quietZone,
+        shapeBounds: shapeBounds,
+        configuration: configuration,
+        slot: _PrettyQrImageSlot.background,
+      );
+    }
+
     if (image != null &&
-        image.position == PrettyQrDecorationImagePosition.background &&
-        image.coverQuietZone) {
-      _paintImage(
+        image.position == PrettyQrDecorationImagePosition.background) {
+      _paintSlotImage(
         context: context,
         decorationImage: image,
-        targetBounds: context.estimatedBounds,
+        quietZone: quietZone,
+        shapeBounds: shapeBounds,
         configuration: configuration,
-        isForegroundSlot: false,
+        slot: _PrettyQrImageSlot.main,
       );
     }
 
@@ -91,36 +121,24 @@ class PrettyQrPainter {
     context.canvas.save();
     _applyQuietZoneTransform(context, quietZone);
 
-    if (image == null) {
-      decoration.shape.paint(context);
-    } else {
-      if (image.position == PrettyQrDecorationImagePosition.background &&
-          !image.coverQuietZone) {
-        _paintImage(
-          context: context,
-          decorationImage: image,
-          targetBounds: shapeBounds,
-          configuration: configuration,
-          isForegroundSlot: false,
-        );
-      }
+    final shapeMatrix = image != null &&
+            image.position == PrettyQrDecorationImagePosition.embedded
+        ? _resolveEmbeddedMatrix(
+            context: context,
+            image: image,
+            shapeBounds: shapeBounds,
+            configuration: configuration,
+          )
+        : context.matrix;
 
-      if (image.position == PrettyQrDecorationImagePosition.foreground) {
-        decoration.shape.paint(context);
-      }
-
-      if (image.position == PrettyQrDecorationImagePosition.embedded) {
-        _paintEmbeddedShape(
-          context: context,
-          image: image,
-          shapeBounds: shapeBounds,
-          configuration: configuration,
-        );
-      } else if (image.position == PrettyQrDecorationImagePosition.background) {
-        decoration.shape.paint(context);
-      }
+    if (backdrop != null) {
+      _paintBackdrop(
+        context: context,
+        backdrop: backdrop,
+      );
     }
 
+    decoration.shape.paint(context.copyWith(matrix: shapeMatrix));
     context.canvas.restore();
 
     if (!needsForegroundLayer &&
@@ -133,7 +151,7 @@ class PrettyQrPainter {
         quietZone: quietZone,
         shapeBounds: shapeBounds,
         configuration: configuration,
-        isForegroundSlot: false,
+        slot: _PrettyQrImageSlot.main,
       );
     }
 
@@ -144,7 +162,7 @@ class PrettyQrPainter {
         quietZone: quietZone,
         shapeBounds: shapeBounds,
         configuration: configuration,
-        isForegroundSlot: true,
+        slot: _PrettyQrImageSlot.foreground,
       );
     }
 
@@ -160,7 +178,7 @@ class PrettyQrPainter {
           quietZone: quietZone,
           shapeBounds: shapeBounds,
           configuration: configuration,
-          isForegroundSlot: false,
+          slot: _PrettyQrImageSlot.main,
         );
       }
     }
@@ -177,12 +195,15 @@ class PrettyQrPainter {
   }
 
   @protected
-  void _paintEmbeddedShape({
+  PrettyQrMatrix _resolveEmbeddedMatrix({
     required PrettyQrPaintingContext context,
     required PrettyQrDecorationImage image,
     required Rect shapeBounds,
     required ImageConfiguration configuration,
   }) {
+    final cached = _clippedMatrix;
+    if (cached != null) return cached;
+
     final layout = _resolveImageLayout(
       decorationImage: image,
       targetBounds: shapeBounds,
@@ -190,13 +211,11 @@ class PrettyQrPainter {
     );
 
     try {
-      _clippedMatrix ??= _prepareMatrix(
+      return _clippedMatrix = _prepareMatrix(
         context,
         clippedPath: layout.rawClipPath.shift(layout.scaledRect.topLeft),
       );
-      decoration.shape.paint(context.copyWith(matrix: _clippedMatrix));
     } on Object catch (error, stackTrace) {
-      decoration.shape.paint(context);
       assert(() {
         FlutterError.reportError(
           FlutterErrorDetails(
@@ -209,7 +228,89 @@ class PrettyQrPainter {
         );
         return true;
       }());
+      return context.matrix;
     }
+  }
+
+  @protected
+  void _paintBackdrop({
+    required PrettyQrPaintingContext context,
+    required PrettyQrBackdrop backdrop,
+  }) {
+    final matrix = context.matrix;
+    final dimension = matrix.dimension;
+    final moduleDimension = context.moduleDimension;
+    final excludedPoints = _excludedPoints;
+    final halfModule = moduleDimension / 2;
+
+    final fillPaint = PrettyQrBrush.from(backdrop.color).toPaint(
+      context.estimatedBounds,
+      textDirection: context.textDirection,
+    )..style = PaintingStyle.fill;
+
+    final backdropPath = Path();
+    final patternCornerRadius = Radius.circular(
+      moduleDimension * clampDouble(backdrop.rounding, 0.0, 1.0),
+    );
+
+    for (final pattern in matrix.positionDetectionPatterns) {
+      final leftIndex = max(0, pattern.left - 1);
+      final topIndex = max(0, pattern.top - 1);
+      final rightIndex = min(dimension, pattern.left + 8);
+      final bottomIndex = min(dimension, pattern.top + 8);
+
+      final guardRect = Rect.fromLTRB(
+        leftIndex * moduleDimension,
+        topIndex * moduleDimension,
+        rightIndex * moduleDimension,
+        bottomIndex * moduleDimension,
+      ).shift(context.estimatedBounds.topLeft);
+
+      backdropPath.addRRect(
+        RRect.fromRectAndRadius(guardRect, patternCornerRadius),
+      );
+    }
+
+    for (final pattern in matrix.alignmentPatterns) {
+      if (excludedPoints != null && excludedPoints.contains(pattern.center)) {
+        continue;
+      }
+      backdropPath.addRRect(
+        RRect.fromRectAndRadius(
+          pattern.resolveRect(context),
+          patternCornerRadius,
+        ),
+      );
+    }
+
+    if (!backdrop.functionPatternsOnly) {
+      final effectiveHalf = clampDouble(
+        halfModule * backdrop.density,
+        1.0,
+        halfModule,
+      );
+      final inset = halfModule - effectiveHalf;
+      final moduleRadius = Radius.circular(effectiveHalf * backdrop.rounding);
+
+      for (final module in matrix) {
+        if (module.isDark) continue;
+        if (module.isFinderPattern ||
+            module.isSeparatorPattern ||
+            module.isAlignmentPattern) {
+          continue;
+        }
+        if (excludedPoints != null && excludedPoints.contains(module.position)) {
+          continue;
+        }
+
+        final moduleRect = module.resolveRect(context).deflate(inset);
+        backdropPath.addRRect(
+          RRect.fromRectAndRadius(moduleRect, moduleRadius),
+        );
+      }
+    }
+
+    context.canvas.drawPath(backdropPath, fillPaint);
   }
 
   @protected
@@ -219,7 +320,7 @@ class PrettyQrPainter {
     required double quietZone,
     required Rect shapeBounds,
     required ImageConfiguration configuration,
-    required bool isForegroundSlot,
+    required _PrettyQrImageSlot slot,
   }) {
     if (decorationImage.coverQuietZone) {
       _paintImage(
@@ -227,7 +328,7 @@ class PrettyQrPainter {
         decorationImage: decorationImage,
         targetBounds: context.estimatedBounds,
         configuration: configuration,
-        isForegroundSlot: isForegroundSlot,
+        slot: slot,
       );
       return;
     }
@@ -239,7 +340,7 @@ class PrettyQrPainter {
       decorationImage: decorationImage,
       targetBounds: shapeBounds,
       configuration: configuration,
-      isForegroundSlot: isForegroundSlot,
+      slot: slot,
     );
     context.canvas.restore();
   }
@@ -250,7 +351,7 @@ class PrettyQrPainter {
     required PrettyQrDecorationImage decorationImage,
     required Rect targetBounds,
     required ImageConfiguration configuration,
-    required bool isForegroundSlot,
+    required _PrettyQrImageSlot slot,
   }) {
     final layout = _resolveImageLayout(
       decorationImage: decorationImage,
@@ -258,9 +359,14 @@ class PrettyQrPainter {
       configuration: configuration,
     );
 
-    final painter = isForegroundSlot
-        ? (_foregroundImagePainter ??= decorationImage.createPainter(onChanged))
-        : (_decorationImagePainter ??= decorationImage.createPainter(onChanged));
+    final painter = switch (slot) {
+      _PrettyQrImageSlot.main =>
+        _decorationImagePainter ??= decorationImage.createPainter(onChanged),
+      _PrettyQrImageSlot.background =>
+        _backgroundImagePainter ??= decorationImage.createPainter(onChanged),
+      _PrettyQrImageSlot.foreground =>
+        _foregroundImagePainter ??= decorationImage.createPainter(onChanged),
+    };
 
     painter.paint(
       context.canvas,
@@ -355,6 +461,7 @@ class PrettyQrPainter {
       excludedPoints.add(module.position);
     }
 
+    _excludedPoints = excludedPoints;
     return PrettyQrMatrix.masked(
       context.matrix,
       excludePoints: excludedPoints,
@@ -365,8 +472,11 @@ class PrettyQrPainter {
   @mustCallSuper
   void dispose() {
     _clippedMatrix = null;
+    _excludedPoints = null;
     _decorationImagePainter?.dispose();
     _decorationImagePainter = null;
+    _backgroundImagePainter?.dispose();
+    _backgroundImagePainter = null;
     _foregroundImagePainter?.dispose();
     _foregroundImagePainter = null;
   }

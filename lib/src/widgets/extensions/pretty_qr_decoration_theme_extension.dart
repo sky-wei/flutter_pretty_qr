@@ -16,7 +16,9 @@ extension PrettyQrDecorationThemeExtension on PrettyQrDecoration? {
 
     return theme.decoration.copyWith(
       image: decoration.image,
+      backgroundImage: decoration.backgroundImage,
       foregroundImage: decoration.foregroundImage,
+      backdrop: decoration.backdrop,
       quietZone: decoration.quietZone,
       background: decoration.background,
       shape: decoration.shape,

@@ -39,6 +39,7 @@ export 'src/painting/shapes/pretty_qr_smooth_symbol.dart';
 export 'src/painting/shapes/pretty_qr_squares_symbol.dart';
 export 'src/painting/shapes/pretty_qr_star_symbol.dart';
 
+export 'src/painting/decoration/pretty_qr_backdrop.dart';
 export 'src/painting/decoration/pretty_qr_decoration.dart';
 export 'src/painting/decoration/pretty_qr_decoration_image.dart';
 export 'src/painting/decoration/pretty_qr_decoration_tween.dart';

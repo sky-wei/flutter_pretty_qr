@@ -30,11 +30,13 @@ extension PrettyQrImageExtension on QrImage {
     ImageConfiguration configuration = ImageConfiguration.empty,
   }) {
     PrettyQrDecoration safeDecoration = decoration;
-    final hasAnyImage =
-        decoration.image != null || decoration.foregroundImage != null;
+    final hasAnyImage = decoration.image != null ||
+        decoration.backgroundImage != null ||
+        decoration.foregroundImage != null;
     if (hasAnyImage && !_isNestedImagesSupported) {
       safeDecoration = PrettyQrDecoration(
         shape: decoration.shape,
+        backdrop: decoration.backdrop,
         quietZone: decoration.quietZone,
         background: decoration.background,
       );
@@ -47,6 +49,8 @@ extension PrettyQrImageExtension on QrImage {
 
     final decorationImages = [
       if (safeDecoration.image != null) safeDecoration.image!,
+      if (safeDecoration.backgroundImage != null)
+        safeDecoration.backgroundImage!,
       if (safeDecoration.foregroundImage != null)
         safeDecoration.foregroundImage!,
     ];
