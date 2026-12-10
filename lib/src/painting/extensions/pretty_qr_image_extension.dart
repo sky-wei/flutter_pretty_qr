@@ -30,7 +30,9 @@ extension PrettyQrImageExtension on QrImage {
     ImageConfiguration configuration = ImageConfiguration.empty,
   }) {
     PrettyQrDecoration safeDecoration = decoration;
-    if (decoration.image != null && !_isNestedImagesSupported) {
+    final hasAnyImage =
+        decoration.image != null || decoration.foregroundImage != null;
+    if (hasAnyImage && !_isNestedImagesSupported) {
       safeDecoration = PrettyQrDecoration(
         shape: decoration.shape,
         quietZone: decoration.quietZone,
@@ -40,52 +42,80 @@ extension PrettyQrImageExtension on QrImage {
 
     final imageSize = Size.square(size.toDouble());
     final imageCompleter = Completer<ui.Image>();
-    final pictureRecorder = ui.PictureRecorder();
     final imageConfiguration = configuration.copyWith(size: imageSize);
+    final matrix = PrettyQrMatrix.fromQrImage(this);
 
-    final context = PrettyQrPaintingContext(
-      Canvas(pictureRecorder),
-      Offset.zero & imageSize,
-      matrix: PrettyQrMatrix.fromQrImage(this),
-      textDirection: configuration.textDirection,
-    );
+    final decorationImages = [
+      if (safeDecoration.image != null) safeDecoration.image!,
+      if (safeDecoration.foregroundImage != null)
+        safeDecoration.foregroundImage!,
+    ];
 
     late PrettyQrPainter decorationPainter;
+    var pendingImages = decorationImages.length;
+
+    void renderFinalImage() {
+      final pictureRecorder = ui.PictureRecorder();
+      final context = PrettyQrPaintingContext(
+        Canvas(pictureRecorder),
+        Offset.zero & imageSize,
+        matrix: matrix,
+        textDirection: configuration.textDirection,
+      );
+      decorationPainter.paint(context, imageConfiguration);
+      final picture = pictureRecorder.endRecording();
+      if (!imageCompleter.isCompleted) {
+        imageCompleter.complete(picture.toImage(size, size));
+      }
+    }
+
     try {
       decorationPainter = safeDecoration.createPainter(() {
-        decorationPainter.paint(context, imageConfiguration);
-        final picture = pictureRecorder.endRecording();
-        imageCompleter.complete(picture.toImage(size, size));
+        if (pendingImages == 0 && !imageCompleter.isCompleted) {
+          renderFinalImage();
+        }
       });
-      decorationPainter.paint(context, imageConfiguration);
 
-      final decorationImageStream = safeDecoration.image?.image.resolve(
-        configuration,
+      final initialRecorder = ui.PictureRecorder();
+      final initialContext = PrettyQrPaintingContext(
+        Canvas(initialRecorder),
+        Offset.zero & imageSize,
+        matrix: matrix,
+        textDirection: configuration.textDirection,
       );
+      decorationPainter.paint(initialContext, imageConfiguration);
 
-      if (decorationImageStream == null) {
-        final picture = pictureRecorder.endRecording();
+      if (decorationImages.isEmpty) {
+        final picture = initialRecorder.endRecording();
         imageCompleter.complete(picture.toImage(size, size));
       } else {
-        late ImageStreamListener imageStreamListener;
-        imageStreamListener = ImageStreamListener(
-          (imageInfo, synchronous) {
-            decorationImageStream.removeListener(imageStreamListener);
-            imageInfo.dispose();
-            if (synchronous) {
-              final picture = pictureRecorder.endRecording();
-              imageCompleter.complete(picture.toImage(size, size));
-            }
-          },
-          onError: (error, stackTrace) {
-            decorationImageStream.removeListener(imageStreamListener);
-            imageCompleter.completeError(error, stackTrace);
-          },
-        );
-        decorationImageStream.addListener(imageStreamListener);
+        initialRecorder.endRecording().dispose();
+        for (final decorationImage in decorationImages) {
+          final stream = decorationImage.image.resolve(configuration);
+          late ImageStreamListener listener;
+          listener = ImageStreamListener(
+            (imageInfo, synchronous) {
+              stream.removeListener(listener);
+              imageInfo.dispose();
+              pendingImages--;
+              if (pendingImages == 0 && !imageCompleter.isCompleted) {
+                renderFinalImage();
+              }
+            },
+            onError: (error, stackTrace) {
+              stream.removeListener(listener);
+              if (!imageCompleter.isCompleted) {
+                imageCompleter.completeError(error, stackTrace);
+              }
+            },
+          );
+          stream.addListener(listener);
+        }
       }
     } catch (error, stackTrace) {
-      imageCompleter.completeError(error, stackTrace);
+      if (!imageCompleter.isCompleted) {
+        imageCompleter.completeError(error, stackTrace);
+      }
     }
 
     return imageCompleter.future.whenComplete(() {

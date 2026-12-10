@@ -1,8 +1,10 @@
 // ignore_for_file: avoid-referencing-subclasses, internal API.
 // ignore_for_file: deprecated_member_use, TODO: migrate to new Color API after min flutter version upgrade.
 
+import 'dart:ui' as ui;
+
 import 'package:meta/meta.dart';
-import 'package:flutter/painting.dart';
+import 'package:flutter/rendering.dart';
 
 import 'package:pretty_qr_code/src/painting/extensions/pretty_qr_brush_extensions.dart';
 
@@ -38,6 +40,15 @@ abstract class PrettyQrBrush extends Color {
     required Gradient gradient,
   }) = PrettyQrGradientBrush;
 
+  /// {@macro pretty_qr_code.painting.PrettyQrImageBrush}
+  @literal
+  const factory PrettyQrBrush.image({
+    required ui.Image image,
+    BoxFit fit,
+    AlignmentGeometry alignment,
+    FilterQuality filterQuality,
+  }) = PrettyQrImageBrush;
+
   /// Returns a [Paint] for this brush to fill the given [rect].
   Paint toPaint(Rect rect, {TextDirection? textDirection});
 
@@ -55,6 +66,10 @@ abstract class PrettyQrBrush extends Color {
     if (t >= 1.0) return b;
 
     if (b == null || a == null) {
+      return t < 0.5 ? a : b;
+    }
+
+    if (a is PrettyQrImageBrush || b is PrettyQrImageBrush) {
       return t < 0.5 ? a : b;
     }
 
@@ -149,5 +164,91 @@ class PrettyQrGradientBrush extends PrettyQrBrush {
     if (other.runtimeType != runtimeType) return false;
 
     return other is PrettyQrGradientBrush && other.gradient == gradient;
+  }
+}
+
+/// An image-textured QR Code brush powered by [ui.ImageShader].
+@sealed
+@immutable
+class PrettyQrImageBrush extends PrettyQrBrush {
+  /// The decoded image used to texture the QR Code modules.
+  @nonVirtual
+  final ui.Image image;
+
+  /// How the image should be fitted into the target bounds.
+  @nonVirtual
+  final BoxFit fit;
+
+  /// How the image should be aligned within the target bounds.
+  @nonVirtual
+  final AlignmentGeometry alignment;
+
+  /// Filtering quality used when sampling [image].
+  @nonVirtual
+  final FilterQuality filterQuality;
+
+  /// {@template pretty_qr_code.painting.PrettyQrImageBrush}
+  /// Creates a brush textured with [image].
+  /// {@endtemplate}
+  @literal
+  const PrettyQrImageBrush({
+    required this.image,
+    this.fit = BoxFit.cover,
+    this.alignment = Alignment.center,
+    this.filterQuality = FilterQuality.medium,
+  }) : super(0xFF000000);
+
+  @override
+  Paint toPaint(Rect rect, {TextDirection? textDirection}) {
+    final imageSize = Size(image.width.toDouble(), image.height.toDouble());
+    final fittedSizes = applyBoxFit(fit, imageSize, rect.size);
+    final resolvedAlignment = alignment.resolve(textDirection);
+    final destinationRect = resolvedAlignment.inscribe(
+      fittedSizes.destination,
+      rect,
+    );
+    final sourceRect = resolvedAlignment.inscribe(
+      fittedSizes.source,
+      Offset.zero & imageSize,
+    );
+
+    final scaleX =
+        sourceRect.width > 0 ? destinationRect.width / sourceRect.width : 1.0;
+    final scaleY =
+        sourceRect.height > 0 ? destinationRect.height / sourceRect.height : 1.0;
+    final translateX = destinationRect.left - sourceRect.left * scaleX;
+    final translateY = destinationRect.top - sourceRect.top * scaleY;
+
+    final shaderMatrix = Matrix4.identity()
+      ..translateByDouble(translateX, translateY, 0.0, 1.0)
+      ..scaleByDouble(scaleX, scaleY, 1.0, 1.0);
+
+    return Paint()
+      ..isAntiAlias = true
+      ..style = PaintingStyle.fill
+      ..shader = ui.ImageShader(
+        image,
+        TileMode.clamp,
+        TileMode.clamp,
+        shaderMatrix.storage,
+        filterQuality: filterQuality,
+      );
+  }
+
+  @override
+  int get hashCode {
+    return Object.hash(image, fit, alignment, filterQuality);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(other, this)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is PrettyQrImageBrush &&
+        other.image == image &&
+        other.fit == fit &&
+        other.alignment == alignment &&
+        other.filterQuality == filterQuality;
   }
 }

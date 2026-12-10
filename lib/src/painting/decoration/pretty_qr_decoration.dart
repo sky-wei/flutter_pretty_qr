@@ -34,6 +34,11 @@ class PrettyQrDecoration with Diagnosticable {
   @nonVirtual
   final PrettyQrDecorationImage? image;
 
+  /// An optional foreground image painted over the QR code (independent of
+  /// [image]), suitable for watermarks, frames, corner badges, or texture masks.
+  @nonVirtual
+  final PrettyQrDecorationImage? foregroundImage;
+
   /// The default QR code shape.
   ///
   /// This value is used by default to paint QR codes.
@@ -47,6 +52,7 @@ class PrettyQrDecoration with Diagnosticable {
   @literal
   const PrettyQrDecoration({
     this.image,
+    this.foregroundImage,
     this.quietZone,
     this.background,
     // ignore: deprecated_member_use_from_same_package, backward compatibility.
@@ -64,12 +70,14 @@ class PrettyQrDecoration with Diagnosticable {
   @useResult
   PrettyQrDecoration copyWith({
     PrettyQrDecorationImage? image,
+    PrettyQrDecorationImage? foregroundImage,
     PrettyQrQuietZone? quietZone,
     Color? background,
     PrettyQrShape? shape,
   }) {
     return PrettyQrDecoration(
       image: image ?? this.image,
+      foregroundImage: foregroundImage ?? this.foregroundImage,
       quietZone: quietZone ?? this.quietZone,
       background: background ?? this.background,
       shape: shape ?? this.shape,
@@ -102,6 +110,11 @@ class PrettyQrDecoration with Diagnosticable {
 
     return PrettyQrDecoration(
       image: PrettyQrDecorationImage.lerp(a?.image, b?.image, t),
+      foregroundImage: PrettyQrDecorationImage.lerp(
+        a?.foregroundImage,
+        b?.foregroundImage,
+        t,
+      ),
       quietZone: PrettyQrQuietZone.lerp(a?.quietZone, b?.quietZone, t),
       background: PrettyQrBrush.lerp(a?.background, b?.background, t),
       shape: PrettyQrShape.lerp(a?.shape, b?.shape, t)!,
@@ -113,6 +126,13 @@ class PrettyQrDecoration with Diagnosticable {
     super.debugFillProperties(properties);
     properties
       ..add(DiagnosticsProperty('image', image, defaultValue: null))
+      ..add(
+        DiagnosticsProperty(
+          'foregroundImage',
+          foregroundImage,
+          defaultValue: null,
+        ),
+      )
       ..add(DiagnosticsProperty('quietZone', quietZone, defaultValue: null))
       ..add(DiagnosticsProperty('background', background, defaultValue: null))
       ..add(DiagnosticsProperty('shape', shape));
@@ -120,7 +140,7 @@ class PrettyQrDecoration with Diagnosticable {
 
   @override
   int get hashCode {
-    return Object.hash(image, background, shape, quietZone);
+    return Object.hash(image, foregroundImage, background, shape, quietZone);
   }
 
   @override
@@ -131,6 +151,7 @@ class PrettyQrDecoration with Diagnosticable {
 
     return other is PrettyQrDecoration &&
         other.image == image &&
+        other.foregroundImage == foregroundImage &&
         other.quietZone == quietZone &&
         other.background == background &&
         other.shape == shape;

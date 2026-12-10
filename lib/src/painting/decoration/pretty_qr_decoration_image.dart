@@ -38,6 +38,18 @@ class PrettyQrDecorationImage extends DecorationImage {
   /// {@macro pretty_qr_code.painting.PrettyQrDecorationImagePosition}
   final PrettyQrDecorationImagePosition position;
 
+  /// The blend mode applied when painting the image.
+  ///
+  /// When used on a foreground image with modes such as [BlendMode.srcIn] or
+  /// [BlendMode.srcATop], the image is masked onto the QR code modules.
+  @nonVirtual
+  final BlendMode blendMode;
+
+  /// Whether the image bounds cover the outer quiet zone as well as the QR
+  /// symbol area.
+  @nonVirtual
+  final bool coverQuietZone;
+
   /// Creates an image to show into QR code.
   ///
   /// Not recommended to use scale over `0.2`, see the QR code
@@ -50,6 +62,7 @@ class PrettyQrDecorationImage extends DecorationImage {
     super.onError,
     super.colorFilter,
     super.fit,
+    super.alignment = Alignment.center,
     super.repeat = ImageRepeat.noRepeat,
     super.matchTextDirection = false,
     super.opacity = 1.0,
@@ -59,6 +72,8 @@ class PrettyQrDecorationImage extends DecorationImage {
     this.padding = EdgeInsets.zero,
     this.clipper = const PrettyQrRectangleClipper(),
     this.position = PrettyQrDecorationImagePosition.embedded,
+    this.blendMode = BlendMode.srcOver,
+    this.coverQuietZone = false,
   }) : assert(scale >= 0 && scale <= 1);
 
   /// Creates a copy of this [PrettyQrDecorationImage] but with the given fields
@@ -71,6 +86,7 @@ class PrettyQrDecorationImage extends DecorationImage {
     ImageErrorListener? onError,
     ColorFilter? colorFilter,
     BoxFit? fit,
+    AlignmentGeometry? alignment,
     ImageRepeat? repeat,
     bool? matchTextDirection,
     double? opacity,
@@ -80,6 +96,8 @@ class PrettyQrDecorationImage extends DecorationImage {
     EdgeInsetsGeometry? padding,
     PrettyQrClipper? clipper,
     PrettyQrDecorationImagePosition? position,
+    BlendMode? blendMode,
+    bool? coverQuietZone,
   }) {
     return PrettyQrDecorationImage(
       image: image ?? this.image,
@@ -87,6 +105,7 @@ class PrettyQrDecorationImage extends DecorationImage {
       onError: onError ?? this.onError,
       colorFilter: colorFilter ?? this.colorFilter,
       fit: fit ?? this.fit,
+      alignment: alignment ?? this.alignment,
       repeat: repeat ?? this.repeat,
       matchTextDirection: matchTextDirection ?? this.matchTextDirection,
       opacity: opacity ?? this.opacity,
@@ -96,6 +115,8 @@ class PrettyQrDecorationImage extends DecorationImage {
       padding: padding ?? this.padding,
       clipper: clipper ?? this.clipper,
       position: position ?? this.position,
+      blendMode: blendMode ?? this.blendMode,
+      coverQuietZone: coverQuietZone ?? this.coverQuietZone,
     );
   }
 
@@ -136,12 +157,21 @@ class PrettyQrDecorationImage extends DecorationImage {
       scale: lerpDouble(a.scale, b.scale, t)!,
       opacity: lerpDouble(a.opacity, b.opacity, t)!,
       padding: EdgeInsetsGeometry.lerp(a.padding, b.padding, t)!,
+      alignment: AlignmentGeometry.lerp(a.alignment, b.alignment, t)!,
     );
   }
 
   @override
   int get hashCode {
-    return Object.hash(super.hashCode, runtimeType, padding, clipper, position);
+    return Object.hash(
+      super.hashCode,
+      runtimeType,
+      padding,
+      clipper,
+      position,
+      blendMode,
+      coverQuietZone,
+    );
   }
 
   @override
@@ -153,6 +183,8 @@ class PrettyQrDecorationImage extends DecorationImage {
         super == other &&
         other.padding == padding &&
         other.clipper == clipper &&
-        other.position == position;
+        other.position == position &&
+        other.blendMode == blendMode &&
+        other.coverQuietZone == coverQuietZone;
   }
 }

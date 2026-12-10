@@ -385,6 +385,64 @@ enum _PrettyQrShowcasePreset {
   });
 }
 
+enum _PrettyQrForegroundMode {
+  cornerBadge(
+    label: 'Corner Badge',
+    alignment: Alignment.bottomRight,
+    scale: 0.22,
+    opacity: 1.0,
+    blendMode: BlendMode.srcOver,
+    coverQuietZone: false,
+  ),
+  watermark(
+    label: 'Watermark',
+    alignment: Alignment.center,
+    scale: 0.85,
+    opacity: 0.28,
+    blendMode: BlendMode.srcOver,
+    coverQuietZone: true,
+  ),
+  textureMask(
+    label: 'Texture Mask',
+    alignment: Alignment.center,
+    scale: 1.0,
+    opacity: 1.0,
+    blendMode: BlendMode.srcIn,
+    coverQuietZone: false,
+  );
+
+  final String label;
+  final Alignment alignment;
+  final double scale;
+  final double opacity;
+  final BlendMode blendMode;
+  final bool coverQuietZone;
+
+  const _PrettyQrForegroundMode({
+    required this.label,
+    required this.alignment,
+    required this.scale,
+    required this.opacity,
+    required this.blendMode,
+    required this.coverQuietZone,
+  });
+
+  PrettyQrDecorationImage toDecorationImage() {
+    return PrettyQrDecorationImage(
+      image: const AssetImage('images/flutter.png'),
+      alignment: alignment,
+      scale: scale,
+      opacity: opacity,
+      fit: blendMode == BlendMode.srcIn ? BoxFit.cover : BoxFit.contain,
+      padding: blendMode == BlendMode.srcIn
+          ? EdgeInsets.zero
+          : const EdgeInsets.all(6),
+      blendMode: blendMode,
+      coverQuietZone: coverQuietZone,
+    );
+  }
+}
+
 class _PrettyQrSettingsState extends State<_PrettyQrSettings> {
   @protected
   static final kDefaultGradientBrush = PrettyQrBrush.gradient(
@@ -434,6 +492,9 @@ class _PrettyQrSettingsState extends State<_PrettyQrSettings> {
 
   @protected
   bool useAccentEyeColor = false;
+
+  @protected
+  _PrettyQrForegroundMode foregroundMode = _PrettyQrForegroundMode.cornerBadge;
 
   @protected
   PrettyQrShape? cachedRandomShape;
@@ -725,7 +786,7 @@ class _PrettyQrSettingsState extends State<_PrettyQrSettings> {
           ),
           title: const Text('Image'),
         ),
-        if (widget.decoration.image != null)
+        if (widget.decoration.image != null) ...[
           ListTile(
             enabled: widget.decoration.image != null,
             leading: const Icon(Icons.layers_outlined),
@@ -750,6 +811,39 @@ class _PrettyQrSettingsState extends State<_PrettyQrSettings> {
                 ];
               },
             ),
+          ),
+          buildPopupListTile<Alignment>(
+            icon: Icons.open_with_outlined,
+            title: 'Image alignment',
+            currentValue:
+                widget.decoration.image?.alignment is Alignment
+                    ? widget.decoration.image!.alignment as Alignment
+                    : Alignment.center,
+            values: const [
+              Alignment.center,
+              Alignment.topLeft,
+              Alignment.topRight,
+              Alignment.bottomLeft,
+              Alignment.bottomRight,
+            ],
+            labelBuilder: formatAlignmentName,
+            onSelected: changeImageAlignment,
+          ),
+        ],
+        SwitchListTile.adaptive(
+          value: widget.decoration.foregroundImage != null,
+          onChanged: (value) => toggleForegroundImage(),
+          secondary: const Icon(Icons.flip_to_front_outlined),
+          title: const Text('Foreground overlay'),
+        ),
+        if (widget.decoration.foregroundImage != null)
+          buildPopupListTile<_PrettyQrForegroundMode>(
+            icon: Icons.auto_awesome_outlined,
+            title: 'Foreground mode',
+            currentValue: foregroundMode,
+            values: _PrettyQrForegroundMode.values,
+            labelBuilder: (value) => value.label,
+            onSelected: changeForegroundMode,
           ),
         if (widget.onExportPressed != null) ...[
           const Divider(),
@@ -1026,6 +1120,7 @@ class _PrettyQrSettingsState extends State<_PrettyQrSettings> {
 
     widget.onChanged?.call(PrettyQrDecoration(
       image: image,
+      foregroundImage: widget.decoration.foregroundImage,
       shape: widget.decoration.shape,
       quietZone: widget.decoration.quietZone,
       background: widget.decoration.background,
@@ -1038,6 +1133,46 @@ class _PrettyQrSettingsState extends State<_PrettyQrSettings> {
   ) {
     final image = widget.decoration.image?.copyWith(position: value);
     widget.onChanged?.call(widget.decoration.copyWith(image: image));
+  }
+
+  @protected
+  void changeImageAlignment(Alignment value) {
+    final image = widget.decoration.image?.copyWith(alignment: value);
+    widget.onChanged?.call(widget.decoration.copyWith(image: image));
+  }
+
+  @protected
+  String formatAlignmentName(Alignment alignment) {
+    if (alignment == Alignment.topLeft) return 'Top Left';
+    if (alignment == Alignment.topRight) return 'Top Right';
+    if (alignment == Alignment.bottomLeft) return 'Bottom Left';
+    if (alignment == Alignment.bottomRight) return 'Bottom Right';
+    return 'Center';
+  }
+
+  @protected
+  void toggleForegroundImage() {
+    final nextForeground = widget.decoration.foregroundImage != null
+        ? null
+        : foregroundMode.toDecorationImage();
+
+    widget.onChanged?.call(PrettyQrDecoration(
+      image: widget.decoration.image,
+      foregroundImage: nextForeground,
+      shape: widget.decoration.shape,
+      quietZone: widget.decoration.quietZone,
+      background: widget.decoration.background,
+    ));
+  }
+
+  @protected
+  void changeForegroundMode(_PrettyQrForegroundMode mode) {
+    foregroundMode = mode;
+    widget.onChanged?.call(
+      widget.decoration.copyWith(
+        foregroundImage: mode.toDecorationImage(),
+      ),
+    );
   }
 
   @protected
