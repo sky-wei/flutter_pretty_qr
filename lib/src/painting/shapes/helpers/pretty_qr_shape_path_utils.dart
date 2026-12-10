@@ -9,6 +9,7 @@ import 'package:pretty_qr_code/src/base/pretty_qr_neighbour_direction.dart';
 import 'package:pretty_qr_code/src/base/extensions/pretty_qr_neighbour_direction_extensions.dart';
 import 'package:pretty_qr_code/src/painting/pretty_qr_brush.dart';
 import 'package:pretty_qr_code/src/painting/extensions/pretty_qr_module_extensions.dart';
+import 'package:pretty_qr_code/src/painting/svg/pretty_qr_svg_document.dart';
 import 'package:pretty_qr_code/src/rendering/pretty_qr_painting_context.dart';
 import 'package:pretty_qr_code/src/rendering/pretty_qr_render_capabilities.dart';
 
@@ -82,13 +83,34 @@ abstract final class PrettyQrShapePathUtils {
     double bottomRight = 0.0,
     double bottomLeft = 0.0,
   }) {
+    final path = Path();
+    writeChamferedRect(
+      target: PrettyQrFlutterPathTarget(path),
+      rect: rect,
+      topLeft: topLeft,
+      topRight: topRight,
+      bottomRight: bottomRight,
+      bottomLeft: bottomLeft,
+    );
+    return path;
+  }
+
+  /// Writes a 45-degree chamfered rectangle into [target].
+  static void writeChamferedRect({
+    required PrettyQrPathTarget target,
+    required Rect rect,
+    double topLeft = 0.0,
+    double topRight = 0.0,
+    double bottomRight = 0.0,
+    double bottomLeft = 0.0,
+  }) {
     final maxCut = rect.shortestSide / 2;
     final cutTopLeft = topLeft.clamp(0.0, maxCut);
     final cutTopRight = topRight.clamp(0.0, maxCut);
     final cutBottomRight = bottomRight.clamp(0.0, maxCut);
     final cutBottomLeft = bottomLeft.clamp(0.0, maxCut);
 
-    return Path()
+    target
       ..moveTo(rect.left + cutTopLeft, rect.top)
       ..lineTo(rect.right - cutTopRight, rect.top)
       ..lineTo(rect.right, rect.top + cutTopRight)
@@ -179,18 +201,35 @@ abstract final class PrettyQrShapePathUtils {
     required List<Offset> offsets,
     double rounding = 0.0,
   }) {
+    final path = Path();
+    writePolygon(
+      target: PrettyQrFlutterPathTarget(path),
+      center: center,
+      offsets: offsets,
+      rounding: rounding,
+    );
+    return path;
+  }
+
+  /// Writes a closed polygon (optionally corner-rounded) into [target].
+  static void writePolygon({
+    required PrettyQrPathTarget target,
+    required Offset center,
+    required List<Offset> offsets,
+    double rounding = 0.0,
+  }) {
     final vertexCount = offsets.length;
     assert(vertexCount >= 3);
 
-    final path = Path();
     if (rounding <= 0.001) {
       final first = center + offsets[0];
-      path.moveTo(first.dx, first.dy);
+      target.moveTo(first.dx, first.dy);
       for (int index = 1; index < vertexCount; index++) {
         final vertex = center + offsets[index];
-        path.lineTo(vertex.dx, vertex.dy);
+        target.lineTo(vertex.dx, vertex.dy);
       }
-      return path..close();
+      target.close();
+      return;
     }
 
     final clampedRounding = rounding.clamp(0.0, 1.0);
@@ -211,14 +250,14 @@ abstract final class PrettyQrShapePathUtils {
       final endPoint = current + (toNext / nextLen) * trimLength;
 
       if (index == 0) {
-        path.moveTo(startPoint.dx, startPoint.dy);
+        target.moveTo(startPoint.dx, startPoint.dy);
       } else {
-        path.lineTo(startPoint.dx, startPoint.dy);
+        target.lineTo(startPoint.dx, startPoint.dy);
       }
-      path.quadraticBezierTo(current.dx, current.dy, endPoint.dx, endPoint.dy);
+      target.quadraticBezierTo(current.dx, current.dy, endPoint.dx, endPoint.dy);
     }
 
-    return path..close();
+    target.close();
   }
 
   /// Builds inner concave corner bridges for a light module surrounded by dark
@@ -231,21 +270,39 @@ abstract final class PrettyQrShapePathUtils {
     bool useBevel = false,
   }) {
     final path = Path();
-    if (padding <= 0.0001) return path;
+    writeInnerCornerBridges(
+      target: PrettyQrFlutterPathTarget(path),
+      moduleRect: moduleRect,
+      neighbours: neighbours,
+      padding: padding,
+      useBevel: useBevel,
+    );
+    return path;
+  }
+
+  /// Writes inner concave corner bridges into [target].
+  static void writeInnerCornerBridges({
+    required PrettyQrPathTarget target,
+    required Rect moduleRect,
+    required Set<PrettyQrNeighbourDirection> neighbours,
+    required double padding,
+    bool useBevel = false,
+  }) {
+    if (padding <= 0.0001) return;
 
     void addCorner(Offset firstPoint, Offset centerPoint, Offset lastPoint) {
-      path.moveTo(firstPoint.dx, firstPoint.dy);
+      target.moveTo(firstPoint.dx, firstPoint.dy);
       if (useBevel) {
-        path.lineTo(lastPoint.dx, lastPoint.dy);
+        target.lineTo(lastPoint.dx, lastPoint.dy);
       } else {
-        path.quadraticBezierTo(
+        target.quadraticBezierTo(
           centerPoint.dx,
           centerPoint.dy,
           lastPoint.dx,
           lastPoint.dy,
         );
       }
-      path
+      target
         ..lineTo(centerPoint.dx, centerPoint.dy)
         ..close();
     }
@@ -281,8 +338,6 @@ abstract final class PrettyQrShapePathUtils {
         moduleRect.bottomRight.translate(0, -padding),
       );
     }
-
-    return path;
   }
 
   /// Paints dark and light modules using neighbour-aware path builders.

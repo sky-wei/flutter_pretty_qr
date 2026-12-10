@@ -68,8 +68,18 @@ class PrettyQrPainter {
   @nonVirtual
   void paint(
     PrettyQrPaintingContext context,
-    ImageConfiguration configuration,
-  ) {
+    ImageConfiguration configuration, {
+    Rect? outerBounds,
+  }) {
+    final frame = decoration.frame;
+    if (frame != null) {
+      frame.paintBackground(
+        context.canvas,
+        outerBounds ?? context.estimatedBounds,
+        context.textDirection,
+      );
+    }
+
     final background = decoration.background;
     if (background != null) {
       final backgroundBrush = PrettyQrBrush.from(background);
@@ -190,8 +200,12 @@ class PrettyQrPainter {
     double quietZone,
   ) {
     if (quietZone <= 0) return;
-    context.canvas.translate(quietZone, quietZone);
-    context.canvas.scale(1 - quietZone * 2 / context.boundsDimension);
+    final origin = context.estimatedBounds.topLeft;
+    final scale = 1 - quietZone * 2 / context.boundsDimension;
+    context.canvas
+      ..translate(origin.dx + quietZone, origin.dy + quietZone)
+      ..scale(scale)
+      ..translate(-origin.dx, -origin.dy);
   }
 
   @protected
@@ -211,9 +225,14 @@ class PrettyQrPainter {
     );
 
     try {
+      final borderMargin = image.borderSide != null &&
+              image.borderSide!.style != BorderStyle.none
+          ? image.borderSide!.width / 2
+          : 0.0;
       return _clippedMatrix = _prepareMatrix(
         context,
         clippedPath: layout.rawClipPath.shift(layout.scaledRect.topLeft),
+        extraMargin: borderMargin,
       );
     } on Object catch (error, stackTrace) {
       assert(() {
@@ -375,6 +394,16 @@ class PrettyQrPainter {
       configuration.copyWith(size: layout.deflatedRect.size),
       blendMode: decorationImage.blendMode,
     );
+
+    final borderSide = decorationImage.borderSide;
+    if (borderSide != null &&
+        borderSide.style != BorderStyle.none &&
+        borderSide.width > 0) {
+      context.canvas.drawPath(
+        layout.transformedClipPath,
+        borderSide.toPaint()..strokeJoin = StrokeJoin.round,
+      );
+    }
   }
 
   @protected
@@ -429,8 +458,9 @@ class PrettyQrPainter {
   PrettyQrMatrix _prepareMatrix(
     PrettyQrPaintingContext context, {
     required Path clippedPath,
+    double extraMargin = 0.0,
   }) {
-    final clipBounds = clippedPath.getBounds();
+    final clipBounds = clippedPath.getBounds().inflate(extraMargin);
     final shapeBounds = decoration.shape.getBounds(context);
 
     final matrixDimension = context.matrix.dimension;
@@ -449,10 +479,13 @@ class PrettyQrPainter {
       }
 
       if (PrettyQrRenderCapabilities.enableClippersForNestedImage) {
+        final moduleRect = module
+            .toRect(moduleDimension, shapeBounds.topLeft)
+            .inflate(extraMargin);
         final intersectedModulePath = Path.combine(
           PathOperation.intersect,
           clippedPath,
-          Path()..addRect(module.toRect(moduleDimension, shapeBounds.topLeft)),
+          Path()..addRect(moduleRect),
         );
         if (intersectedModulePath.getBounds().isEmpty) continue;
       }

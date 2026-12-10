@@ -183,6 +183,45 @@ void main() {
           pointyTop: false,
         ),
       ),
+      (
+        const PrettyQrHalftoneSymbol(
+          color: Color(0xFF111111),
+          accentColor: Color(0xFFD81B60),
+          minDensity: 0.4,
+          maxDensity: 0.9,
+          rounding: 0.2,
+          invertScale: true,
+        ),
+        const PrettyQrHalftoneSymbol(
+          color: Color(0xFF333333),
+          accentColor: Color(0xFF00897B),
+          minDensity: 0.6,
+          maxDensity: 1.0,
+          rounding: 1.0,
+          invertScale: false,
+        ),
+      ),
+      (
+        const PrettyQrEyeShape(
+          color: Color(0xFF111111),
+          cornerFrameColors: {
+            PrettyQrFinderPatternCorner.topLeft: Colors.indigo,
+            PrettyQrFinderPatternCorner.topRight: Colors.teal,
+            PrettyQrFinderPatternCorner.bottomLeft: Colors.pink,
+          },
+          cornerBallColors: {
+            PrettyQrFinderPatternCorner.topLeft: Colors.amber,
+          },
+        ),
+        const PrettyQrEyeShape(
+          color: Color(0xFF333333),
+          cornerFrameColors: {
+            PrettyQrFinderPatternCorner.topLeft: Colors.deepPurple,
+            PrettyQrFinderPatternCorner.topRight: Colors.cyan,
+            PrettyQrFinderPatternCorner.bottomLeft: Colors.orange,
+          },
+        ),
+      ),
     ];
 
     test('supports ==, hashCode, and lerp endpoints', () {
@@ -233,6 +272,30 @@ void main() {
         const PrettyQrStarSymbol(color: gradientBrush, rounding: 0.3),
         const PrettyQrCrossSymbol(color: gradientBrush, rounding: 0.4),
         const PrettyQrHexagonSymbol(color: gradientBrush, pointyTop: false),
+        const PrettyQrHalftoneSymbol(
+          color: gradientBrush,
+          accentColor: Colors.pink,
+        ),
+        const PrettyQrShape.custom(
+          PrettyQrHalftoneSymbol(
+            color: Colors.indigo,
+            accentColor: Colors.pink,
+            invertScale: false,
+          ),
+          finderPattern: PrettyQrEyeShape(
+            color: Colors.indigo,
+            cornerFrameColors: {
+              PrettyQrFinderPatternCorner.topLeft: Colors.indigo,
+              PrettyQrFinderPatternCorner.topRight: Colors.teal,
+              PrettyQrFinderPatternCorner.bottomLeft: Colors.deepOrange,
+            },
+            cornerBallColors: {
+              PrettyQrFinderPatternCorner.topLeft: Colors.pink,
+              PrettyQrFinderPatternCorner.topRight: Colors.amber,
+              PrettyQrFinderPatternCorner.bottomLeft: Colors.purple,
+            },
+          ),
+        ),
       ];
 
       for (final matrix in [smallMatrix, largeMatrix]) {

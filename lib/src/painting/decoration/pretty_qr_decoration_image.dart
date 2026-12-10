@@ -50,6 +50,10 @@ class PrettyQrDecorationImage extends DecorationImage {
   @nonVirtual
   final bool coverQuietZone;
 
+  /// Optional border painted along the image's clipped contour.
+  @nonVirtual
+  final BorderSide? borderSide;
+
   /// Creates an image to show into QR code.
   ///
   /// Not recommended to use scale over `0.2`, see the QR code
@@ -74,6 +78,7 @@ class PrettyQrDecorationImage extends DecorationImage {
     this.position = PrettyQrDecorationImagePosition.embedded,
     this.blendMode = BlendMode.srcOver,
     this.coverQuietZone = false,
+    this.borderSide,
   }) : assert(scale >= 0 && scale <= 1);
 
   /// Creates a copy of this [PrettyQrDecorationImage] but with the given fields
@@ -98,6 +103,7 @@ class PrettyQrDecorationImage extends DecorationImage {
     PrettyQrDecorationImagePosition? position,
     BlendMode? blendMode,
     bool? coverQuietZone,
+    BorderSide? borderSide,
   }) {
     return PrettyQrDecorationImage(
       image: image ?? this.image,
@@ -117,6 +123,7 @@ class PrettyQrDecorationImage extends DecorationImage {
       position: position ?? this.position,
       blendMode: blendMode ?? this.blendMode,
       coverQuietZone: coverQuietZone ?? this.coverQuietZone,
+      borderSide: borderSide ?? this.borderSide,
     );
   }
 
@@ -158,6 +165,9 @@ class PrettyQrDecorationImage extends DecorationImage {
       opacity: lerpDouble(a.opacity, b.opacity, t)!,
       padding: EdgeInsetsGeometry.lerp(a.padding, b.padding, t)!,
       alignment: AlignmentGeometry.lerp(a.alignment, b.alignment, t)!,
+      borderSide: a.borderSide != null && b.borderSide != null
+          ? BorderSide.lerp(a.borderSide!, b.borderSide!, t)
+          : (t < 0.5 ? a.borderSide : b.borderSide),
     );
   }
 
@@ -171,6 +181,7 @@ class PrettyQrDecorationImage extends DecorationImage {
       position,
       blendMode,
       coverQuietZone,
+      borderSide,
     );
   }
 
@@ -185,6 +196,7 @@ class PrettyQrDecorationImage extends DecorationImage {
         other.clipper == clipper &&
         other.position == position &&
         other.blendMode == blendMode &&
-        other.coverQuietZone == coverQuietZone;
+        other.coverQuietZone == coverQuietZone &&
+        other.borderSide == borderSide;
   }
 }

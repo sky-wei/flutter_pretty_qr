@@ -10,6 +10,7 @@ import 'package:pretty_qr_code/src/painting/pretty_qr_quiet_zone.dart';
 import 'package:pretty_qr_code/src/painting/shapes/pretty_qr_smooth_symbol.dart';
 import 'package:pretty_qr_code/src/painting/decoration/pretty_qr_backdrop.dart';
 import 'package:pretty_qr_code/src/painting/decoration/pretty_qr_decoration_image.dart';
+import 'package:pretty_qr_code/src/painting/decoration/pretty_qr_frame.dart';
 
 /// {@template pretty_qr_code.painting.PrettyQrDecoration}
 /// An immutable description of how to paint a QR image.
@@ -50,6 +51,10 @@ class PrettyQrDecoration with Diagnosticable {
   @nonVirtual
   final PrettyQrBackdrop? backdrop;
 
+  /// Optional outer frame and call-to-action label surrounding the QR code.
+  @nonVirtual
+  final PrettyQrFrame? frame;
+
   /// The default QR code shape.
   ///
   /// This value is used by default to paint QR codes.
@@ -66,6 +71,7 @@ class PrettyQrDecoration with Diagnosticable {
     this.backgroundImage,
     this.foregroundImage,
     this.backdrop,
+    this.frame,
     this.quietZone,
     this.background,
     // ignore: deprecated_member_use_from_same_package, backward compatibility.
@@ -86,6 +92,7 @@ class PrettyQrDecoration with Diagnosticable {
     PrettyQrDecorationImage? backgroundImage,
     PrettyQrDecorationImage? foregroundImage,
     PrettyQrBackdrop? backdrop,
+    PrettyQrFrame? frame,
     PrettyQrQuietZone? quietZone,
     Color? background,
     PrettyQrShape? shape,
@@ -95,6 +102,7 @@ class PrettyQrDecoration with Diagnosticable {
       backgroundImage: backgroundImage ?? this.backgroundImage,
       foregroundImage: foregroundImage ?? this.foregroundImage,
       backdrop: backdrop ?? this.backdrop,
+      frame: frame ?? this.frame,
       quietZone: quietZone ?? this.quietZone,
       background: background ?? this.background,
       shape: shape ?? this.shape,
@@ -138,6 +146,7 @@ class PrettyQrDecoration with Diagnosticable {
         t,
       ),
       backdrop: PrettyQrBackdrop.lerp(a?.backdrop, b?.backdrop, t),
+      frame: PrettyQrFrame.lerp(a?.frame, b?.frame, t),
       quietZone: PrettyQrQuietZone.lerp(a?.quietZone, b?.quietZone, t),
       background: PrettyQrBrush.lerp(a?.background, b?.background, t),
       shape: PrettyQrShape.lerp(a?.shape, b?.shape, t)!,
@@ -164,6 +173,7 @@ class PrettyQrDecoration with Diagnosticable {
         ),
       )
       ..add(DiagnosticsProperty('backdrop', backdrop, defaultValue: null))
+      ..add(DiagnosticsProperty('frame', frame, defaultValue: null))
       ..add(DiagnosticsProperty('quietZone', quietZone, defaultValue: null))
       ..add(DiagnosticsProperty('background', background, defaultValue: null))
       ..add(DiagnosticsProperty('shape', shape));
@@ -176,6 +186,7 @@ class PrettyQrDecoration with Diagnosticable {
       backgroundImage,
       foregroundImage,
       backdrop,
+      frame,
       background,
       shape,
       quietZone,
@@ -193,6 +204,7 @@ class PrettyQrDecoration with Diagnosticable {
         other.backgroundImage == backgroundImage &&
         other.foregroundImage == foregroundImage &&
         other.backdrop == backdrop &&
+        other.frame == frame &&
         other.quietZone == quietZone &&
         other.background == background &&
         other.shape == shape;

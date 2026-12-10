@@ -99,6 +99,14 @@ class PrettyQrEyeShape extends PrettyQrShape {
   @nonVirtual
   final Color? ballColor;
 
+  /// Optional per-corner colors or brushes for the three 7x7 finder frames.
+  @nonVirtual
+  final Map<PrettyQrFinderPatternCorner, Color>? cornerFrameColors;
+
+  /// Optional per-corner colors or brushes for the three 3x3 finder balls.
+  @nonVirtual
+  final Map<PrettyQrFinderPatternCorner, Color>? cornerBallColors;
+
   /// Style of the outer 7x7 frame.
   @nonVirtual
   final PrettyQrEyeFrameShape frameShape;
@@ -133,6 +141,8 @@ class PrettyQrEyeShape extends PrettyQrShape {
     this.color = const Color(0xFF000000),
     this.frameColor,
     this.ballColor,
+    this.cornerFrameColors,
+    this.cornerBallColors,
     this.frameShape = PrettyQrEyeFrameShape.rounded,
     this.ballShape = PrettyQrEyeBallShape.rounded,
     this.frameRoundFactor = 0.5,
@@ -151,25 +161,44 @@ class PrettyQrEyeShape extends PrettyQrShape {
     final canvasBounds = context.estimatedBounds;
     final moduleDimension = context.moduleDimension;
 
-    final framePath = Path()..fillType = PathFillType.evenOdd;
-    final ballPath = Path();
+    final framePathsByColor = <Color, Path>{};
+    final ballPathsByColor = <Color, Path>{};
+
+    Path framePathFor(Color resolvedColor) {
+      return framePathsByColor.putIfAbsent(
+        resolvedColor,
+        () => Path()..fillType = PathFillType.evenOdd,
+      );
+    }
+
+    Path ballPathFor(Color resolvedColor) {
+      return ballPathsByColor.putIfAbsent(resolvedColor, Path.new);
+    }
+
+    final defaultFrameColor = frameColor ?? color;
+    final defaultBallColor = ballColor ?? color;
 
     for (final pattern in matrix.positionDetectionPatterns) {
+      final corner = pattern.corner;
       final patternRect = pattern.resolveRect(context);
+      final resolvedFrameColor =
+          cornerFrameColors?[corner] ?? defaultFrameColor;
+      final resolvedBallColor = cornerBallColors?[corner] ?? defaultBallColor;
+
       _appendFramePath(
-        targetPath: framePath,
+        targetPath: framePathFor(resolvedFrameColor),
         patternRect: patternRect,
         moduleDimension: moduleDimension,
-        corner: pattern.corner,
+        corner: corner,
         textDirection: context.textDirection,
       );
 
       final baseBallRect = patternRect.deflate(moduleDimension * 2);
       final scaledBallRect = _scaleRectFromCenter(baseBallRect, ballScale);
       _appendBallPath(
-        targetPath: ballPath,
+        targetPath: ballPathFor(resolvedBallColor),
         ballRect: scaledBallRect,
-        corner: pattern.corner,
+        corner: corner,
         textDirection: context.textDirection,
       );
     }
@@ -183,7 +212,7 @@ class PrettyQrEyeShape extends PrettyQrShape {
 
       final patternRect = pattern.resolveRect(context);
       _appendFramePath(
-        targetPath: framePath,
+        targetPath: framePathFor(defaultFrameColor),
         patternRect: patternRect,
         moduleDimension: moduleDimension,
         corner: PrettyQrFinderPatternCorner.topLeft,
@@ -194,25 +223,28 @@ class PrettyQrEyeShape extends PrettyQrShape {
       final baseBallRect = patternRect.deflate(moduleDimension * 2);
       final scaledBallRect = _scaleRectFromCenter(baseBallRect, ballScale);
       _appendBallPath(
-        targetPath: ballPath,
+        targetPath: ballPathFor(defaultBallColor),
         ballRect: scaledBallRect,
         corner: PrettyQrFinderPatternCorner.topLeft,
         textDirection: context.textDirection,
       );
     }
 
-    final framePaint = PrettyQrBrush.from(frameColor ?? color).toPaint(
-      canvasBounds,
-      textDirection: context.textDirection,
-    )..style = PaintingStyle.fill;
+    for (final entry in framePathsByColor.entries) {
+      final framePaint = PrettyQrBrush.from(entry.key).toPaint(
+        canvasBounds,
+        textDirection: context.textDirection,
+      )..style = PaintingStyle.fill;
+      context.canvas.drawPath(entry.value, framePaint);
+    }
 
-    final ballPaint = PrettyQrBrush.from(ballColor ?? color).toPaint(
-      canvasBounds,
-      textDirection: context.textDirection,
-    )..style = PaintingStyle.fill;
-
-    context.canvas.drawPath(framePath, framePaint);
-    context.canvas.drawPath(ballPath, ballPaint);
+    for (final entry in ballPathsByColor.entries) {
+      final ballPaint = PrettyQrBrush.from(entry.key).toPaint(
+        canvasBounds,
+        textDirection: context.textDirection,
+      )..style = PaintingStyle.fill;
+      context.canvas.drawPath(entry.value, ballPaint);
+    }
   }
 
   @protected
@@ -545,6 +577,20 @@ class PrettyQrEyeShape extends PrettyQrShape {
       color: PrettyQrBrush.lerp(a.color, color, t)!,
       frameColor: PrettyQrBrush.lerp(a.frameColor, frameColor, t),
       ballColor: PrettyQrBrush.lerp(a.ballColor, ballColor, t),
+      cornerFrameColors: _lerpCornerColors(
+        sourceMap: a.cornerFrameColors,
+        targetMap: cornerFrameColors,
+        sourceFallback: a.frameColor ?? a.color,
+        targetFallback: frameColor ?? color,
+        progress: t,
+      ),
+      cornerBallColors: _lerpCornerColors(
+        sourceMap: a.cornerBallColors,
+        targetMap: cornerBallColors,
+        sourceFallback: a.ballColor ?? a.color,
+        targetFallback: ballColor ?? color,
+        progress: t,
+      ),
       frameShape: t < 0.5 ? a.frameShape : frameShape,
       ballShape: t < 0.5 ? a.ballShape : ballShape,
       frameRoundFactor: lerpDouble(a.frameRoundFactor, frameRoundFactor, t)!,
@@ -567,6 +613,20 @@ class PrettyQrEyeShape extends PrettyQrShape {
       color: PrettyQrBrush.lerp(color, b.color, t)!,
       frameColor: PrettyQrBrush.lerp(frameColor, b.frameColor, t),
       ballColor: PrettyQrBrush.lerp(ballColor, b.ballColor, t),
+      cornerFrameColors: _lerpCornerColors(
+        sourceMap: cornerFrameColors,
+        targetMap: b.cornerFrameColors,
+        sourceFallback: frameColor ?? color,
+        targetFallback: b.frameColor ?? b.color,
+        progress: t,
+      ),
+      cornerBallColors: _lerpCornerColors(
+        sourceMap: cornerBallColors,
+        targetMap: b.cornerBallColors,
+        sourceFallback: ballColor ?? color,
+        targetFallback: b.ballColor ?? b.color,
+        progress: t,
+      ),
       frameShape: t < 0.5 ? frameShape : b.frameShape,
       ballShape: t < 0.5 ? ballShape : b.ballShape,
       frameRoundFactor: lerpDouble(frameRoundFactor, b.frameRoundFactor, t)!,
@@ -577,6 +637,46 @@ class PrettyQrEyeShape extends PrettyQrShape {
     );
   }
 
+  @protected
+  static Map<PrettyQrFinderPatternCorner, Color>? _lerpCornerColors({
+    required Map<PrettyQrFinderPatternCorner, Color>? sourceMap,
+    required Map<PrettyQrFinderPatternCorner, Color>? targetMap,
+    required Color sourceFallback,
+    required Color targetFallback,
+    required double progress,
+  }) {
+    if (sourceMap == null && targetMap == null) return null;
+    return {
+      for (final corner in PrettyQrFinderPatternCorner.values)
+        corner: PrettyQrBrush.lerp(
+          sourceMap?[corner] ?? sourceFallback,
+          targetMap?[corner] ?? targetFallback,
+          progress,
+        )!,
+    };
+  }
+
+  @protected
+  static int _cornerMapHash(Map<PrettyQrFinderPatternCorner, Color>? map) {
+    if (map == null) return 0;
+    return Object.hashAll([
+      for (final corner in PrettyQrFinderPatternCorner.values) map[corner],
+    ]);
+  }
+
+  @protected
+  static bool _cornerMapsEqual(
+    Map<PrettyQrFinderPatternCorner, Color>? first,
+    Map<PrettyQrFinderPatternCorner, Color>? second,
+  ) {
+    if (identical(first, second)) return true;
+    if (first == null || second == null) return false;
+    for (final corner in PrettyQrFinderPatternCorner.values) {
+      if (first[corner] != second[corner]) return false;
+    }
+    return true;
+  }
+
   @override
   int get hashCode {
     return Object.hash(
@@ -584,6 +684,8 @@ class PrettyQrEyeShape extends PrettyQrShape {
       color,
       frameColor,
       ballColor,
+      _cornerMapHash(cornerFrameColors),
+      _cornerMapHash(cornerBallColors),
       frameShape,
       ballShape,
       frameRoundFactor,
@@ -603,6 +705,8 @@ class PrettyQrEyeShape extends PrettyQrShape {
         other.color == color &&
         other.frameColor == frameColor &&
         other.ballColor == ballColor &&
+        _cornerMapsEqual(other.cornerFrameColors, cornerFrameColors) &&
+        _cornerMapsEqual(other.cornerBallColors, cornerBallColors) &&
         other.frameShape == frameShape &&
         other.ballShape == ballShape &&
         other.frameRoundFactor == frameRoundFactor &&

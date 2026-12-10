@@ -80,11 +80,19 @@ class PrettyQrRenderView extends RenderBox {
   set decoration(PrettyQrDecoration value) {
     if (_decoration == value) return;
 
+    final needsRelayout =
+        _decoration.frame?.aspectRatio != value.frame?.aspectRatio ||
+            (_decoration.frame == null) != (value.frame == null);
+
     _decorationPainter?.dispose();
     _decorationPainter = null;
 
     _decoration = value;
-    markNeedsPaint();
+    if (needsRelayout) {
+      markNeedsLayout();
+    } else {
+      markNeedsPaint();
+    }
   }
 
   /// {@macro pretty_qr_code.rendering.PrettyQrRenderView.configuration}
@@ -123,8 +131,26 @@ class PrettyQrRenderView extends RenderBox {
   /// Find a size for the QR image within the given constraints.
   @protected
   Size _sizeForConstraints(BoxConstraints constraints) {
-    final minDimension = math.min(constraints.maxWidth, constraints.maxHeight);
-    return constraints.constrain(Size.square(minDimension));
+    final frame = decoration.frame;
+    if (frame == null) {
+      final minDimension = math.min(constraints.maxWidth, constraints.maxHeight);
+      return constraints.constrain(Size.square(minDimension));
+    }
+
+    final aspectRatio = frame.aspectRatio;
+    final candidateWidth = constraints.maxWidth.isFinite
+        ? constraints.maxWidth
+        : (constraints.maxHeight.isFinite
+            ? constraints.maxHeight / aspectRatio
+            : 256.0);
+    var desiredSize = frame.resolveOuterSize(candidateWidth);
+    if (constraints.maxHeight.isFinite &&
+        desiredSize.height > constraints.maxHeight) {
+      desiredSize = frame.resolveOuterSize(
+        constraints.maxHeight / aspectRatio,
+      );
+    }
+    return constraints.constrain(desiredSize);
   }
 
   @override
@@ -135,19 +161,26 @@ class PrettyQrRenderView extends RenderBox {
     }
 
     try {
-      final size = Size.square(
-        configuration.size?.shortestSide ?? this.size.shortestSide,
-      );
+      final outerSize = configuration.size ?? size;
+      final outerBounds = Offset.zero & outerSize;
+      final frame = decoration.frame;
+      final qrBounds = frame != null
+          ? frame.resolveLayout(outerBounds).qrRect
+          : Offset.zero & Size.square(outerSize.shortestSide);
 
       final paintingContext = PrettyQrPaintingContext(
         context.canvas,
-        Offset.zero & size,
+        qrBounds,
         matrix: qrMatrix,
         textDirection: configuration.textDirection,
       );
 
       _decorationPainter ??= decoration.createPainter(markNeedsPaint);
-      _decorationPainter?.paint(paintingContext, configuration);
+      _decorationPainter?.paint(
+        paintingContext,
+        configuration,
+        outerBounds: outerBounds,
+      );
     } finally {
       context.canvas.restore();
       context.setIsComplexHint();

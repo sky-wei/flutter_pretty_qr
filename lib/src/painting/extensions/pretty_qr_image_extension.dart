@@ -37,14 +37,22 @@ extension PrettyQrImageExtension on QrImage {
       safeDecoration = PrettyQrDecoration(
         shape: decoration.shape,
         backdrop: decoration.backdrop,
+        frame: decoration.frame,
         quietZone: decoration.quietZone,
         background: decoration.background,
       );
     }
 
-    final imageSize = Size.square(size.toDouble());
+    final frame = safeDecoration.frame;
+    final outputSize = frame?.resolveOuterSize(size.toDouble()) ??
+        Size.square(size.toDouble());
+    final outerBounds = Offset.zero & outputSize;
+    final qrBounds = frame?.resolveLayout(outerBounds).qrRect ?? outerBounds;
+    final outputWidth = outputSize.width.round();
+    final outputHeight = outputSize.height.round();
+
     final imageCompleter = Completer<ui.Image>();
-    final imageConfiguration = configuration.copyWith(size: imageSize);
+    final imageConfiguration = configuration.copyWith(size: outputSize);
     final matrix = PrettyQrMatrix.fromQrImage(this);
 
     final decorationImages = [
@@ -62,14 +70,18 @@ extension PrettyQrImageExtension on QrImage {
       final pictureRecorder = ui.PictureRecorder();
       final context = PrettyQrPaintingContext(
         Canvas(pictureRecorder),
-        Offset.zero & imageSize,
+        qrBounds,
         matrix: matrix,
         textDirection: configuration.textDirection,
       );
-      decorationPainter.paint(context, imageConfiguration);
+      decorationPainter.paint(
+        context,
+        imageConfiguration,
+        outerBounds: outerBounds,
+      );
       final picture = pictureRecorder.endRecording();
       if (!imageCompleter.isCompleted) {
-        imageCompleter.complete(picture.toImage(size, size));
+        imageCompleter.complete(picture.toImage(outputWidth, outputHeight));
       }
     }
 
@@ -83,15 +95,19 @@ extension PrettyQrImageExtension on QrImage {
       final initialRecorder = ui.PictureRecorder();
       final initialContext = PrettyQrPaintingContext(
         Canvas(initialRecorder),
-        Offset.zero & imageSize,
+        qrBounds,
         matrix: matrix,
         textDirection: configuration.textDirection,
       );
-      decorationPainter.paint(initialContext, imageConfiguration);
+      decorationPainter.paint(
+        initialContext,
+        imageConfiguration,
+        outerBounds: outerBounds,
+      );
 
       if (decorationImages.isEmpty) {
         final picture = initialRecorder.endRecording();
-        imageCompleter.complete(picture.toImage(size, size));
+        imageCompleter.complete(picture.toImage(outputWidth, outputHeight));
       } else {
         initialRecorder.endRecording().dispose();
         for (final decorationImage in decorationImages) {

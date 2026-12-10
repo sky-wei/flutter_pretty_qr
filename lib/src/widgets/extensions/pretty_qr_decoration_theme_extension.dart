@@ -19,6 +19,7 @@ extension PrettyQrDecorationThemeExtension on PrettyQrDecoration? {
       backgroundImage: decoration.backgroundImage,
       foregroundImage: decoration.foregroundImage,
       backdrop: decoration.backdrop,
+      frame: decoration.frame,
       quietZone: decoration.quietZone,
       background: decoration.background,
       shape: decoration.shape,

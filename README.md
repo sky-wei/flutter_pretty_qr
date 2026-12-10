@@ -87,9 +87,9 @@ PrettyQrView.data(
 )
 ```
 
-## Save the symbol as an image
+## Save the symbol as an image or SVG
 
-You can save the QR code as an image using the [toImage](https://pub.dev/documentation/pretty_qr_code/latest/pretty_qr_code/PrettyQrImageExtension/toImage.html) or [toImageAsBytes](https://pub.dev/documentation/pretty_qr_code/latest/pretty_qr_code/PrettyQrImageExtension/toImageAsBytes.html) extension methods that apply to `QrImage`. Optionally, the `configuration` parameter may be used to set additional saving options, such as pixel ratio or text direction.
+You can save the QR code as a raster image using the [toImage](https://pub.dev/documentation/pretty_qr_code/latest/pretty_qr_code/PrettyQrImageExtension/toImage.html) or [toImageAsBytes](https://pub.dev/documentation/pretty_qr_code/latest/pretty_qr_code/PrettyQrImageExtension/toImageAsBytes.html) extension methods that apply to `QrImage`, or export a scalable vector graphic string with `toSvgString`. Optionally, the `configuration` parameter may be used to set additional saving options, such as pixel ratio or text direction.
 
 ```dart
 final qrCode = QrCode(
@@ -103,7 +103,19 @@ final qrImageBytes = await qrImage.toImageAsBytes(
   format: ImageByteFormat.png,
   decoration: const PrettyQrDecoration(),
 );
+
+final qrSvg = await qrImage.toSvgString(
+  size: 512,
+  decoration: const PrettyQrDecoration(),
+);
 ```
+
+## Additional styling, frames, and scannability checks
+
+* **Logo clippers & border**: Clip embedded logos with `PrettyQrRoundedRectangleClipper` or `PrettyQrSquircleClipper`, and outline them using `PrettyQrDecorationImage.borderSide`.
+* **Tri-color eyes & halftone modules**: Customize individual finder pattern colors via `PrettyQrEyeShape.cornerFrameColors` / `cornerBallColors` (`PrettyQrFinderPatternCorner`) and render radial halftone art with `PrettyQrHalftoneSymbol`.
+* **Frame templates & labels**: Wrap the QR code in `PrettyQrFrame` (`PrettyQrFrameStyle`: `card`, `bannerBottom`, `bannerTop`, `bubbleBottom`, `scanBrackets`).
+* **Scannability analyzer**: Validate contrast, logo occlusion, quiet zone, and decoration settings before export using `PrettyQrScannabilityAnalyzer`.
 
 See the `example` folder for more code samples of the various possibilities.
 
@@ -126,4 +138,4 @@ Here is a curated list of how you can help:
 * ~~Background color for QR code~~
 * ~~Timing Patterns and Alignment Patterns~~
 * ~~Support custom clippers for embedded images ([#38](https://github.com/promops/flutter_pretty_qr/issues/38))~~
-* Export as vector image ([#42](https://github.com/promops/flutter_pretty_qr/issues/42))
+* ~~Export as vector image ([#42](https://github.com/promops/flutter_pretty_qr/issues/42))~~

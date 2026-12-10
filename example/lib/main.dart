@@ -126,6 +126,7 @@ class _PrettyQrHomePageState extends State<PrettyQrHomePage> {
                           child: SingleChildScrollView(
                             padding: safePadding.copyWith(top: 0),
                             child: _PrettyQrSettings(
+                              qrImage: qrImage,
                               decoration: decoration,
                               onChanged: (value) => setState(() {
                                 decoration = value;
@@ -134,6 +135,13 @@ class _PrettyQrHomePageState extends State<PrettyQrHomePage> {
                                 return qrImage.exportAsImage(
                                   context,
                                   size: size,
+                                  decoration: decoration,
+                                );
+                              },
+                              onExportSvgPressed: (size) {
+                                return qrImage.exportAsSvg(
+                                  context,
+                                  size: size.toDouble(),
                                   decoration: decoration,
                                 );
                               },
@@ -217,10 +225,16 @@ class _PrettyQrAnimatedViewState extends State<_PrettyQrAnimatedView> {
 
 class _PrettyQrSettings extends StatefulWidget {
   @protected
+  final QrImage qrImage;
+
+  @protected
   final PrettyQrDecoration decoration;
 
   @protected
   final Future<String?> Function(int)? onExportPressed;
+
+  @protected
+  final Future<String?> Function(int)? onExportSvgPressed;
 
   @protected
   final ValueChanged<PrettyQrDecoration>? onChanged;
@@ -237,13 +251,39 @@ class _PrettyQrSettings extends StatefulWidget {
   static const kDefaultQrDecorationBrush = Color(0xFF74565F);
 
   const _PrettyQrSettings({
+    required this.qrImage,
     required this.decoration,
     this.onChanged,
     this.onExportPressed,
+    this.onExportSvgPressed,
   });
 
   @override
   State<_PrettyQrSettings> createState() => _PrettyQrSettingsState();
+}
+
+enum _PrettyQrLogoClipperOption {
+  flutterLogo('Flutter Logo'),
+  rounded('Rounded'),
+  squircle('Squircle'),
+  circle('Circle'),
+  rectangle('Rectangle');
+
+  final String label;
+
+  const _PrettyQrLogoClipperOption(this.label);
+
+  PrettyQrClipper toClipper() => switch (this) {
+        flutterLogo => const PrettyQrFlutterLogoClipper(),
+        rounded => const PrettyQrRoundedRectangleClipper(
+            borderRadius: BorderRadius.all(Radius.circular(18)),
+          ),
+        squircle => const PrettyQrSquircleClipper(
+            borderRadius: BorderRadius.all(Radius.circular(28)),
+          ),
+        circle => const PrettyQrCircleClipper(),
+        rectangle => const PrettyQrRectangleClipper(),
+      };
 }
 
 enum _PrettyQrModuleStyle {
@@ -258,6 +298,7 @@ enum _PrettyQrModuleStyle {
   star('Star'),
   cross('Cross'),
   hexagon('Hexagon'),
+  halftone('Halftone'),
   custom('Custom');
 
   final String label;
@@ -272,7 +313,8 @@ enum _PrettyQrModuleStyle {
         diamond ||
         star ||
         cross ||
-        hexagon =>
+        hexagon ||
+        halftone =>
           true,
         smooth || liquid || bevel || custom => false,
       };
@@ -541,6 +583,25 @@ class _PrettyQrSettingsState extends State<_PrettyQrSettings> {
   bool useAccentEyeColor = false;
 
   @protected
+  bool useTriColorEyes = false;
+
+  @protected
+  _PrettyQrLogoClipperOption logoClipper =
+      _PrettyQrLogoClipperOption.flutterLogo;
+
+  @protected
+  bool logoBorderEnabled = false;
+
+  @protected
+  bool frameEnabled = false;
+
+  @protected
+  PrettyQrFrameStyle frameStyle = PrettyQrFrameStyle.bannerBottom;
+
+  @protected
+  late final TextEditingController frameLabelController;
+
+  @protected
   _PrettyQrForegroundMode foregroundMode = _PrettyQrForegroundMode.cornerBadge;
 
   @protected
@@ -562,6 +623,9 @@ class _PrettyQrSettingsState extends State<_PrettyQrSettings> {
 
     imageSizeEditingController = TextEditingController(
       text: ' 512w',
+    );
+    frameLabelController = TextEditingController(
+      text: 'SCAN ME',
     );
   }
 
@@ -593,8 +657,14 @@ class _PrettyQrSettingsState extends State<_PrettyQrSettings> {
 
   @override
   Widget build(BuildContext context) {
+    final report = PrettyQrScannabilityAnalyzer.analyze(
+      qrImage: widget.qrImage,
+      decoration: widget.decoration,
+    );
+
     return Column(
       children: [
+        buildScannabilityBanner(report),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           child: Align(
@@ -777,6 +847,16 @@ class _PrettyQrSettingsState extends State<_PrettyQrSettings> {
               secondary: const Icon(Icons.palette_outlined),
               title: const Text('Accent Eye Color'),
             ),
+            SwitchListTile.adaptive(
+              value: useTriColorEyes,
+              onChanged: (value) {
+                activePreset = null;
+                useTriColorEyes = value;
+                applyShapeUpdate();
+              },
+              secondary: const Icon(Icons.colorize_outlined),
+              title: const Text('Tri-Color Eyes'),
+            ),
           ],
           LayoutBuilder(
             builder: (context, constraints) {
@@ -895,6 +975,20 @@ class _PrettyQrSettingsState extends State<_PrettyQrSettings> {
             labelBuilder: formatAlignmentName,
             onSelected: changeImageAlignment,
           ),
+          buildPopupListTile<_PrettyQrLogoClipperOption>(
+            icon: Icons.crop_outlined,
+            title: 'Logo clipper',
+            currentValue: logoClipper,
+            values: _PrettyQrLogoClipperOption.values,
+            labelBuilder: (value) => value.label,
+            onSelected: changeLogoClipper,
+          ),
+          SwitchListTile.adaptive(
+            value: logoBorderEnabled,
+            onChanged: (value) => toggleLogoBorder(),
+            secondary: const Icon(Icons.border_all_outlined),
+            title: const Text('Logo border'),
+          ),
         ],
         SwitchListTile.adaptive(
           value: widget.decoration.foregroundImage != null,
@@ -911,6 +1005,35 @@ class _PrettyQrSettingsState extends State<_PrettyQrSettings> {
             labelBuilder: (value) => value.label,
             onSelected: changeForegroundMode,
           ),
+        const Divider(),
+        SwitchListTile.adaptive(
+          value: frameEnabled,
+          onChanged: (value) => toggleFrame(value),
+          secondary: const Icon(Icons.filter_frames_outlined),
+          title: const Text('Frame & Label'),
+        ),
+        if (frameEnabled) ...[
+          buildPopupListTile<PrettyQrFrameStyle>(
+            icon: Icons.style_outlined,
+            title: 'Frame style',
+            currentValue: frameStyle,
+            values: PrettyQrFrameStyle.values,
+            labelBuilder: (value) => formatEnumName(value.name),
+            onSelected: changeFrameStyle,
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: TextField(
+              controller: frameLabelController,
+              decoration: const InputDecoration(
+                labelText: 'Frame label',
+                border: OutlineInputBorder(),
+                isDense: true,
+              ),
+              onChanged: (_) => applyFrameUpdate(),
+            ),
+          ),
+        ],
         if (widget.onExportPressed != null) ...[
           const Divider(),
           ListTile(
@@ -923,6 +1046,18 @@ class _PrettyQrSettingsState extends State<_PrettyQrSettings> {
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
+                if (widget.onExportSvgPressed != null) ...[
+                  OutlinedButton(
+                    onPressed: () async {
+                      final path = await widget.onExportSvgPressed?.call(
+                        imageSize,
+                      );
+                      showExportPath(path);
+                    },
+                    child: const Text('SVG'),
+                  ),
+                  const SizedBox(width: 8),
+                ],
                 PopupMenuButton(
                   initialValue: imageSize,
                   onSelected: (value) {
@@ -1115,6 +1250,13 @@ class _PrettyQrSettingsState extends State<_PrettyQrSettings> {
           density: moduleDensity,
           rounding: isRounded ? 0.4 : 0.0,
         ),
+      _PrettyQrModuleStyle.halftone => PrettyQrHalftoneSymbol(
+          color: brush,
+          accentColor: const Color(0xFFD81B60),
+          minDensity: (moduleDensity * 0.6).clamp(0.2, 1.0),
+          maxDensity: moduleDensity,
+          rounding: isRounded ? 1.0 : 0.2,
+        ),
       _PrettyQrModuleStyle.custom => randomShape(),
     };
 
@@ -1126,6 +1268,20 @@ class _PrettyQrSettingsState extends State<_PrettyQrSettings> {
       color: brush,
       frameColor: useAccentEyeColor ? const Color(0xFF8D3B56) : null,
       ballColor: useAccentEyeColor ? const Color(0xFFD81B60) : null,
+      cornerFrameColors: useTriColorEyes
+          ? const {
+              PrettyQrFinderPatternCorner.topLeft: Color(0xFF3949AB),
+              PrettyQrFinderPatternCorner.topRight: Color(0xFF00897B),
+              PrettyQrFinderPatternCorner.bottomLeft: Color(0xFFD81B60),
+            }
+          : null,
+      cornerBallColors: useTriColorEyes
+          ? const {
+              PrettyQrFinderPatternCorner.topLeft: Color(0xFF5E35B1),
+              PrettyQrFinderPatternCorner.topRight: Color(0xFF00ACC1),
+              PrettyQrFinderPatternCorner.bottomLeft: Color(0xFFE53935),
+            }
+          : null,
       frameShape: eyeFrameShape,
       ballShape: eyeBallShape,
       frameRoundFactor: eyeRoundFactor,
@@ -1180,51 +1336,149 @@ class _PrettyQrSettingsState extends State<_PrettyQrSettings> {
   }
 
   @protected
-  void toggleImage() {
-    const defaultImage = _PrettyQrSettings.kDefaultQrDecorationImage;
-    final image = widget.decoration.image != null ? null : defaultImage;
+  Widget buildScannabilityBanner(PrettyQrScannabilityReport report) {
+    final (badgeColor, statusText) = switch (report.status) {
+      PrettyQrScannabilityStatus.optimal => (
+          const Color(0xFF2E7D32),
+          'Optimal',
+        ),
+      PrettyQrScannabilityStatus.caution => (
+          const Color(0xFFEF6C00),
+          'Caution',
+        ),
+      PrettyQrScannabilityStatus.risky => (
+          const Color(0xFFC62828),
+          'Risky',
+        ),
+    };
 
-    widget.onChanged?.call(PrettyQrDecoration(
-      image: image,
-      backgroundImage: widget.decoration.backgroundImage,
-      foregroundImage: widget.decoration.foregroundImage,
-      backdrop: widget.decoration.backdrop,
+    final contrastText = '${report.contrastRatio.toStringAsFixed(1)}:1';
+    final occlusionText =
+        '${(report.occludedModuleRatio * 100).toStringAsFixed(0)}%';
+    final eccText =
+        '${(report.errorCorrectionCapacity * 100).toStringAsFixed(0)}%';
+
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: badgeColor.withOpacity(0.1),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: badgeColor.withOpacity(0.35)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.qr_code_scanner, size: 16, color: badgeColor),
+              const SizedBox(width: 6),
+              Text(
+                'Scan: $statusText',
+                style: TextStyle(
+                  color: badgeColor,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const Spacer(),
+              Text(
+                'Contrast $contrastText · Occ $occlusionText/$eccText',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
+          ),
+          if (report.issues.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(
+              report.issues.first.message,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: badgeColor,
+                  ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  @protected
+  PrettyQrDecoration rebuildDecoration({
+    PrettyQrDecorationImage? image,
+    bool updateImage = false,
+    PrettyQrDecorationImage? backgroundImage,
+    bool updateBackgroundImage = false,
+    PrettyQrDecorationImage? foregroundImage,
+    bool updateForegroundImage = false,
+    PrettyQrBackdrop? backdrop,
+    bool updateBackdrop = false,
+    PrettyQrFrame? frame,
+    bool updateFrame = false,
+    Color? background,
+  }) {
+    return PrettyQrDecoration(
+      image: updateImage ? image : widget.decoration.image,
+      backgroundImage: updateBackgroundImage
+          ? backgroundImage
+          : widget.decoration.backgroundImage,
+      foregroundImage: updateForegroundImage
+          ? foregroundImage
+          : widget.decoration.foregroundImage,
+      backdrop: updateBackdrop ? backdrop : widget.decoration.backdrop,
+      frame: updateFrame ? frame : widget.decoration.frame,
       shape: widget.decoration.shape,
       quietZone: widget.decoration.quietZone,
-      background: widget.decoration.background,
-    ));
+      background: background ?? widget.decoration.background,
+    );
+  }
+
+  @protected
+  void toggleImage() {
+    final nextImage = widget.decoration.image != null
+        ? null
+        : _PrettyQrSettings.kDefaultQrDecorationImage.copyWith(
+            clipper: logoClipper.toClipper(),
+            borderSide: logoBorderEnabled
+                ? const BorderSide(color: Colors.white, width: 4)
+                : null,
+          );
+
+    widget.onChanged?.call(
+      rebuildDecoration(image: nextImage, updateImage: true),
+    );
   }
 
   @protected
   void toggleBackgroundImage() {
     final enabled = widget.decoration.backgroundImage == null;
-    widget.onChanged?.call(PrettyQrDecoration(
-      image: widget.decoration.image,
-      backgroundImage: enabled ? backgroundMode.toDecorationImage() : null,
-      foregroundImage: widget.decoration.foregroundImage,
-      backdrop: enabled ? backgroundMode.backdrop : null,
-      shape: widget.decoration.shape,
-      quietZone: widget.decoration.quietZone,
-      background: enabled && widget.decoration.background == Colors.transparent
-          ? Colors.white
-          : widget.decoration.background,
-    ));
+    widget.onChanged?.call(
+      rebuildDecoration(
+        backgroundImage: enabled ? backgroundMode.toDecorationImage() : null,
+        updateBackgroundImage: true,
+        backdrop: enabled ? backgroundMode.backdrop : null,
+        updateBackdrop: true,
+        background:
+            enabled && widget.decoration.background == Colors.transparent
+                ? Colors.white
+                : widget.decoration.background,
+      ),
+    );
   }
 
   @protected
   void changeBackgroundMode(_PrettyQrBackgroundMode mode) {
     backgroundMode = mode;
-    widget.onChanged?.call(PrettyQrDecoration(
-      image: widget.decoration.image,
-      backgroundImage: mode.toDecorationImage(),
-      foregroundImage: widget.decoration.foregroundImage,
-      backdrop: mode.backdrop,
-      shape: widget.decoration.shape,
-      quietZone: widget.decoration.quietZone,
-      background: widget.decoration.background == Colors.transparent
-          ? Colors.white
-          : widget.decoration.background,
-    ));
+    widget.onChanged?.call(
+      rebuildDecoration(
+        backgroundImage: mode.toDecorationImage(),
+        updateBackgroundImage: true,
+        backdrop: mode.backdrop,
+        updateBackdrop: true,
+        background: widget.decoration.background == Colors.transparent
+            ? Colors.white
+            : widget.decoration.background,
+      ),
+    );
   }
 
   @protected
@@ -1242,6 +1496,36 @@ class _PrettyQrSettingsState extends State<_PrettyQrSettings> {
   }
 
   @protected
+  void changeLogoClipper(_PrettyQrLogoClipperOption option) {
+    logoClipper = option;
+    final image = widget.decoration.image?.copyWith(
+      clipper: option.toClipper(),
+    );
+    widget.onChanged?.call(widget.decoration.copyWith(image: image));
+  }
+
+  @protected
+  void toggleLogoBorder() {
+    logoBorderEnabled = !logoBorderEnabled;
+    final current = widget.decoration.image;
+    if (current == null) return;
+    final nextImage = PrettyQrDecorationImage(
+      image: current.image,
+      scale: current.scale,
+      padding: current.padding,
+      clipper: current.clipper,
+      position: current.position,
+      alignment: current.alignment,
+      blendMode: current.blendMode,
+      coverQuietZone: current.coverQuietZone,
+      borderSide: logoBorderEnabled
+          ? const BorderSide(color: Colors.white, width: 4)
+          : null,
+    );
+    widget.onChanged?.call(rebuildDecoration(image: nextImage, updateImage: true));
+  }
+
+  @protected
   String formatAlignmentName(Alignment alignment) {
     if (alignment == Alignment.topLeft) return 'Top Left';
     if (alignment == Alignment.topRight) return 'Top Right';
@@ -1256,15 +1540,12 @@ class _PrettyQrSettingsState extends State<_PrettyQrSettings> {
         ? null
         : foregroundMode.toDecorationImage();
 
-    widget.onChanged?.call(PrettyQrDecoration(
-      image: widget.decoration.image,
-      backgroundImage: widget.decoration.backgroundImage,
-      foregroundImage: nextForeground,
-      backdrop: widget.decoration.backdrop,
-      shape: widget.decoration.shape,
-      quietZone: widget.decoration.quietZone,
-      background: widget.decoration.background,
-    ));
+    widget.onChanged?.call(
+      rebuildDecoration(
+        foregroundImage: nextForeground,
+        updateForegroundImage: true,
+      ),
+    );
   }
 
   @protected
@@ -1274,6 +1555,34 @@ class _PrettyQrSettingsState extends State<_PrettyQrSettings> {
       widget.decoration.copyWith(
         foregroundImage: mode.toDecorationImage(),
       ),
+    );
+  }
+
+  @protected
+  void toggleFrame(bool enabled) {
+    frameEnabled = enabled;
+    applyFrameUpdate();
+  }
+
+  @protected
+  void changeFrameStyle(PrettyQrFrameStyle style) {
+    frameStyle = style;
+    applyFrameUpdate();
+  }
+
+  @protected
+  void applyFrameUpdate() {
+    final nextFrame = frameEnabled
+        ? PrettyQrFrame(
+            style: frameStyle,
+            label: frameLabelController.text,
+            color: brush is PrettyQrGradientBrush
+                ? _PrettyQrSettings.kDefaultQrDecorationBrush
+                : brush,
+          )
+        : null;
+    widget.onChanged?.call(
+      rebuildDecoration(frame: nextFrame, updateFrame: true),
     );
   }
 
@@ -1331,6 +1640,10 @@ class _PrettyQrSettingsState extends State<_PrettyQrSettings> {
       PrettyQrHexagonSymbol(
         color: colors[random.nextInt(colors.length)],
       ),
+      PrettyQrHalftoneSymbol(
+        color: colors[random.nextInt(colors.length)],
+        accentColor: colors[random.nextInt(colors.length)],
+      ),
     ];
 
     final randomEye = PrettyQrEyeShape(
@@ -1354,6 +1667,7 @@ class _PrettyQrSettingsState extends State<_PrettyQrSettings> {
   @override
   void dispose() {
     imageSizeEditingController.dispose();
+    frameLabelController.dispose();
 
     super.dispose();
   }
